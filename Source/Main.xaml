@@ -1,0 +1,546 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="VoxBridge" Width="916" Height="706" MinWidth="794" MinHeight="620"
+        WindowStyle="None" ResizeMode="CanResize" Background="{DynamicResource Brush.Canvas}"
+        FontFamily="Segoe UI" Foreground="{DynamicResource Brush.Text}" FontSize="14"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="59" ResizeBorderThickness="6" GlassFrameThickness="0"
+                        CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+  <Window.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Hint}"/>
+    </Style>
+    <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="16"/>
+    </Style>
+    <Style x:Key="Panel" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="15"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource Brush.Button}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.ButtonText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.ButtonStroke}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="15,0"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <Grid>
+                <Border x:Name="hover" CornerRadius="8"/>
+                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hover" Property="Background" Value="{DynamicResource Brush.Hover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value=".73"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value=".48"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Brush.Focus}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{DynamicResource Brush.Primary}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.PrimaryStroke}"/>
+    </Style>
+    <Style x:Key="System" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="FontWeight" Value="Normal"/>
+      <Setter Property="Width" Value="35"/>
+      <Setter Property="Height" Value="31"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.System}"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="Margin" Value="14,0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Tab}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+              <Border Name="line" Height="3" VerticalAlignment="Bottom" CornerRadius="2,2,0,0"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Brush.Focus}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.ActiveTab}"/>
+                <Setter TargetName="line" Property="Background" Value="{DynamicResource Brush.Primary}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border Name="bg" Background="{DynamicResource Brush.SwitchOff}" Width="43" Height="24" CornerRadius="12" Padding="4">
+              <Ellipse Name="knob" Fill="{DynamicResource Brush.Knob}" Width="16" HorizontalAlignment="Left"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="knob" Property="Fill" Value="{DynamicResource Brush.KnobOn}"/>
+                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Brush.Primary}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value=".82"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bg" Property="Opacity" Value=".45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Border Name="Outer" BorderBrush="{DynamicResource Brush.Frame}" BorderThickness="1" Background="{DynamicResource Brush.Canvas}">
+    <Grid Name="Page">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="64"/><RowDefinition/><RowDefinition Height="39"/>
+      </Grid.RowDefinitions>
+      <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1">
+        <Grid Margin="24,0,13,0">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <Image Name="Logo" Width="35" Height="35" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="VoxBridge" FontSize="20" FontWeight="SemiBold" Margin="9,0,0,2"/>
+          </StackPanel>
+          <StackPanel Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,78,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <RadioButton Name="OverviewTab" IsChecked="True" Style="{StaticResource Tab}" Content="{DynamicResource Loc.Overview}"/>
+            <RadioButton Name="TestsTab" Style="{StaticResource Tab}" Content="{DynamicResource Loc.Diagnostics}"/>
+            <RadioButton Name="OptionsTab" Style="{StaticResource Tab}" Content="{DynamicResource Loc.Settings}"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button Name="ThemeBtn" Width="33" Height="31" Padding="0" Margin="0,0,7,0">
+              <Grid Width="18" Height="18">
+                <Grid Name="SunIcon">
+                  <Ellipse Width="8" Height="8" Stroke="{DynamicResource Brush.PickerIcon}" StrokeThickness="1.5"/>
+                  <Path Stroke="{DynamicResource Brush.PickerIcon}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Data="M9,1 V3 M9,15 V17 M1,9 H3 M15,9 H17 M3.3,3.3 L4.8,4.8 M13.2,13.2 L14.7,14.7 M3.3,14.7 L4.8,13.2 M13.2,4.8 L14.7,3.3"/>
+                </Grid>
+                <Path Name="MoonIcon" StrokeThickness="1.6" Stroke="{DynamicResource Brush.PickerIcon}" Fill="{DynamicResource Brush.LocalSurface}"
+                      StrokeLineJoin="Round" Data="M 7.6,1.8 A 7.2,7.2 0 1 0 16.2,10.4 A 6.65,6.65 0 0 1 7.6,1.8 Z"/>
+              </Grid>
+            </Button>
+            <Button Name="LanguageBtn" Height="31" Margin="0,0,10,0" Padding="9,0"
+                    ToolTip="{DynamicResource Loc.Language}" AutomationProperties.Name="{DynamicResource Loc.Language}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontWeight="Normal" Foreground="{DynamicResource Brush.PickerIcon}"/>
+                <TextBlock Name="LanguageCode" Text="EN" Margin="7,0" FontSize="12"/>
+                <Path Stroke="{DynamicResource Brush.Chevron}" StrokeThickness="1.4" VerticalAlignment="Center" Data="M0,0 L4,4 L8,0"/>
+              </StackPanel>
+            </Button>
+            <Button Name="MinBtn" Content="&#xE921;" Style="{StaticResource System}" ToolTip="{DynamicResource Loc.Minimize}"/>
+            <Button Name="MaxBtn" Content="&#xE922;" Style="{StaticResource System}" ToolTip="{DynamicResource Loc.Maximize}"/>
+            <Button Name="CloseBtn" Content="&#xE8BB;" Style="{StaticResource System}" ToolTip="{DynamicResource Loc.Close}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid Name="Overview" Grid.Row="1" Margin="25,22,25,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="1.06*" MinHeight="174"/><RowDefinition Height="15"/>
+          <RowDefinition Height="118"/><RowDefinition Height="15"/><RowDefinition MinHeight="140"/>
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource Panel}" BorderBrush="{DynamicResource Brush.HeroStroke}" CornerRadius="18">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0.65" EndPoint="1,0.3">
+              <GradientStop Color="{DynamicResource Color.HeroStart}"/><GradientStop Color="{DynamicResource Color.HeroMiddle}" Offset=".51"/><GradientStop Color="{DynamicResource Color.HeroEnd}" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.18*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Image Name="Wave" Grid.Column="1" Margin="-42,2,2,2" Stretch="Fill" IsHitTestVisible="False"/>
+            <StackPanel Margin="25,0,-18,0" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <Grid Width="16" Height="16">
+                  <Ellipse Fill="{Binding Fill, ElementName=Signal}" Opacity=".17"/>
+                  <Ellipse Name="Signal" Fill="{DynamicResource Brush.DefaultStatus}" Width="8" Height="8"/>
+                </Grid>
+                <TextBlock Name="Badge" Text="{DynamicResource Loc.CheckingBadge}" Foreground="{DynamicResource Brush.Badge}" FontSize="11.5" FontWeight="Bold" Margin="7,0,0,1"/>
+              </StackPanel>
+              <TextBlock Name="Heading" Text="{DynamicResource Loc.ViaHapp}" FontWeight="SemiBold" FontSize="31"/>
+              <TextBlock Name="Subheading" Foreground="{DynamicResource Brush.Description}" Text="{DynamicResource Loc.Discover}" Margin="0,4,0,0" TextWrapping="Wrap" MaxHeight="40" FontSize="14"/>
+              <StackPanel Orientation="Horizontal" Margin="0,17,0,0">
+                <Button Name="MainAction" Style="{StaticResource Primary}" IsEnabled="False">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Name="ActionIcon" Stroke="{DynamicResource Brush.ActionIcon}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M 1,9 L 5,9 8,2 12,16 15,9 19,9" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Name="ActionLabel" Text="{DynamicResource Loc.CheckNetwork}"/>
+                  </StackPanel>
+                </Button>
+                <Button Name="HappBtn" Background="{DynamicResource Brush.Secondary}" BorderBrush="{DynamicResource Brush.SecondaryStroke}" Margin="10,0,0,0" IsEnabled="False">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Name="HappAction" Text="{DynamicResource Loc.OpenHapp}"/><Path Name="ExternalIcon" Stroke="{DynamicResource Brush.ExternalIcon}" StrokeThickness="1.4" Margin="10,0,1,0" Data="M 1,10 L 10,1 M 2,1 L 10,1 10,9" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Grid Grid.Row="2">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="15"/><ColumnDefinition/><ColumnDefinition Width="15"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="18,13,18,14">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="33"/><RowDefinition/><RowDefinition Height="19"/></Grid.RowDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <Border Background="{DynamicResource Brush.HappIconSurface}" Width="32" Height="32" CornerRadius="10">
+                  <Canvas Width="22" Height="22">
+                    <Path Data="M 3,3 L 3,19 M 19,3 L 19,19 M 3,11 L 7,11 10,7 13,15 16,11 19,11" Stroke="{DynamicResource Brush.HappIcon}" StrokeLineJoin="Round" StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Border>
+                <TextBlock Text="Happ" Foreground="{DynamicResource Brush.CardLabel}" Margin="10,0,0,1" FontWeight="SemiBold"/>
+              </StackPanel>
+              <Ellipse Name="HappLight" HorizontalAlignment="Right" VerticalAlignment="Center" Width="7" Height="7" Fill="{DynamicResource Brush.Idle}"/>
+              <TextBlock Grid.Row="1" Name="HappState" Text="{DynamicResource Loc.CheckPending}" FontWeight="SemiBold" FontSize="18" Margin="0,6,0,0"/>
+              <TextBlock Grid.Row="2" Name="HappNote" Text="{DynamicResource Loc.SearchApp}" Style="{StaticResource Muted}"/>
+            </Grid>
+          </Border>
+          <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="18,13,18,14">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="33"/><RowDefinition/><RowDefinition Height="19"/></Grid.RowDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <Border Background="{DynamicResource Brush.ProxyIconSurface}" Width="32" Height="32" CornerRadius="10">
+                  <Canvas Width="22" Height="22">
+                    <Path Data="M 10,6 L 12,4 A 5,5 0 0 1 19,11 L 16,14 M 12,16 L 10,18 A 5,5 0 0 1 3,11 L 6,8 M 7,15 L 15,7" Stroke="{DynamicResource Brush.ProxyIcon}" StrokeLineJoin="Round" StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Border>
+                <TextBlock Text="SOCKS5" Foreground="{DynamicResource Brush.CardLabel}" Margin="10,0,0,1" FontWeight="SemiBold"/>
+              </StackPanel>
+              <Ellipse Name="ProxyLight" HorizontalAlignment="Right" VerticalAlignment="Center" Width="7" Height="7" Fill="{DynamicResource Brush.Idle}"/>
+              <TextBlock Grid.Row="1" Name="ProxyState" Text="{DynamicResource Loc.CheckPending}" FontWeight="SemiBold" FontSize="18" Margin="0,6,0,0"/>
+              <TextBlock Grid.Row="2" Name="ProxyNote" Text="{DynamicResource Loc.SearchApp}" Style="{StaticResource Muted}"/>
+            </Grid>
+          </Border>
+          <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="18,13,18,14">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="33"/><RowDefinition/><RowDefinition Height="19"/></Grid.RowDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <Border Background="{DynamicResource Brush.DiscordIconSurface}" Width="32" Height="32" CornerRadius="10">
+                  <Canvas Width="22" Height="22">
+                    <Path Data="M 2,12 L 2,10 A 9,9 0 0 1 20,10 L 20,14 M 2,12 Q 2,10 4,10 L 5,10 Q 7,10 7,12 L 7,17 Q 7,19 5,19 L 4,19 Q 2,19 2,17 Z M 15,12 Q 15,10 17,10 L 18,10 Q 20,10 20,12 L 20,17 Q 20,19 18,19 L 17,19 Q 15,19 15,17 Z" Stroke="{DynamicResource Brush.DiscordIcon}" StrokeLineJoin="Round" StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Canvas>
+                </Border>
+                <TextBlock Text="Discord" Foreground="{DynamicResource Brush.CardLabel}" Margin="10,0,0,1" FontWeight="SemiBold"/>
+              </StackPanel>
+              <Ellipse Name="DiscordLight" HorizontalAlignment="Right" VerticalAlignment="Center" Width="7" Height="7" Fill="{DynamicResource Brush.Idle}"/>
+              <TextBlock Grid.Row="1" Name="DiscordState" Text="{DynamicResource Loc.CheckPending}" FontWeight="SemiBold" FontSize="18" Margin="0,6,0,0"/>
+              <TextBlock Grid.Row="2" Name="DiscordNote" Text="{DynamicResource Loc.SearchApp}" Style="{StaticResource Muted}"/>
+            </Grid>
+          </Border>
+        </Grid>
+        <Border Grid.Row="4" Style="{StaticResource Panel}" Padding="20,17,20,16">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="39"/><ColumnDefinition MinWidth="204"/></Grid.ColumnDefinitions>
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition/><RowDefinition Height="18"/></Grid.RowDefinitions>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource Loc.ProxyLatency}" Style="{StaticResource Title}"/>
+                <Border VerticalAlignment="Center" Background="{DynamicResource Brush.LocalSurface}" Padding="8,3" CornerRadius="5" Margin="10,1,0,0">
+                  <TextBlock Text="{DynamicResource Loc.Local}" FontSize="11" Foreground="{DynamicResource Brush.LocalLabel}"/>
+                </Border>
+              </StackPanel>
+              <TextBlock Name="Latency" HorizontalAlignment="Right" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Latency}" Text="{DynamicResource Loc.NoLatency}"/>
+              <Grid Name="PlotBox" Grid.Row="1" Margin="0,10,0,5">
+                <Image Name="Plot" Stretch="Fill" Margin="0,6,39,6"/>
+                <StackPanel Name="PlotLabels" HorizontalAlignment="Right" VerticalAlignment="Stretch">
+                  <TextBlock Name="TopTick" Foreground="{DynamicResource Brush.ScaleLabel}" FontSize="11" Text=""/>
+                </StackPanel>
+                <TextBlock Name="MidTick" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.ScaleLabel}" FontSize="11" Text=""/>
+                <TextBlock Text="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource Brush.ScaleLabel}" FontSize="11"/>
+                <TextBlock Name="PlotInfo" Text="{DynamicResource Loc.WaitingData}" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
+              </Grid>
+              <Grid Grid.Row="2">
+                <TextBlock Name="ChartStart" Text="{DynamicResource Loc.SessionStart}" Foreground="{DynamicResource Brush.ChartCaption}" FontSize="12"/>
+                <TextBlock Text="{DynamicResource Loc.Now}" HorizontalAlignment="Right" Margin="0,0,38,0" Foreground="{DynamicResource Brush.ChartCaption}" FontSize="12"/>
+              </Grid>
+            </Grid>
+            <Border Grid.Column="1" Background="{DynamicResource Brush.ChartDivider}" Width="1" Margin="0,2,0,2"/>
+            <Grid Grid.Column="2">
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="{DynamicResource Loc.SessionStats}" Style="{StaticResource Title}" VerticalAlignment="Top"/>
+              <Grid Grid.Row="1" ToolTip="{DynamicResource Loc.LatencyTip}">
+                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource Loc.MeanLatency}"/>
+                <TextBlock Name="Mean" FontWeight="SemiBold" Text="—" HorizontalAlignment="Right"/>
+              </Grid>
+              <Grid Grid.Row="2" ToolTip="{DynamicResource Loc.ChecksTip}">
+                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource Loc.PassedChecks}"/>
+                <TextBlock Name="Checks" FontWeight="SemiBold" Text="—" HorizontalAlignment="Right"/>
+              </Grid>
+              <Grid Grid.Row="3" ToolTip="{DynamicResource Loc.TcpTip}">
+                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource Loc.TcpHapp}"/>
+                <TextBlock Name="TcpCount" FontWeight="SemiBold" Text="—" HorizontalAlignment="Right"/>
+              </Grid>
+              <Grid Grid.Row="4" ToolTip="{DynamicResource Loc.UdpTip}">
+                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource Loc.UdpSockets}"/>
+                <TextBlock Name="UdpCount" FontWeight="SemiBold" Text="—" HorizontalAlignment="Right"/>
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="1" Name="Diagnostics" Visibility="Collapsed" Margin="25,20,25,0">
+        <Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition Height="1.68*"/><RowDefinition Height="16"/><RowDefinition MinHeight="110"/></Grid.RowDefinitions>
+        <StackPanel>
+          <TextBlock Text="{DynamicResource Loc.Diagnostics}" FontWeight="SemiBold" FontSize="26"/>
+          <TextBlock Text="{DynamicResource Loc.TestIntro}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+        </StackPanel>
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,0,0,9">
+          <Button Name="ServerBtn" Content="{DynamicResource Loc.SwitchServer}" Visibility="Collapsed" Margin="0,0,10,0"/>
+          <Button Name="TestBtn" Style="{StaticResource Primary}" Content="{DynamicResource Loc.RunTests}"/>
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="18,4">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="TestDot0" Fill="{DynamicResource Brush.TestIdle}" Width="7" Height="7" Margin="0,0,12,0"/>
+                  <TextBlock Text="{DynamicResource Loc.DiscordModules}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Name="TestLine0" Text="{DynamicResource Loc.Pending}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38"/>
+                <TextBlock Grid.Column="2" Name="TestValue0" Text="—" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.TestPending}" FontSize="13" FontWeight="SemiBold"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="TestDot1" Fill="{DynamicResource Brush.TestIdle}" Width="7" Height="7" Margin="0,0,12,0"/>
+                  <TextBlock Text="{DynamicResource Loc.HappProxy}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Name="TestLine1" Text="{DynamicResource Loc.Pending}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38"/>
+                <TextBlock Grid.Column="2" Name="TestValue1" Text="—" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.TestPending}" FontSize="13" FontWeight="SemiBold"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="TestDot2" Fill="{DynamicResource Brush.TestIdle}" Width="7" Height="7" Margin="0,0,12,0"/>
+                  <TextBlock Text="{DynamicResource Loc.WindowsDns}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Name="TestLine2" Text="{DynamicResource Loc.Pending}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38"/>
+                <TextBlock Grid.Column="2" Name="TestValue2" Text="—" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.TestPending}" FontSize="13" FontWeight="SemiBold"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="3" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="TestDot3" Fill="{DynamicResource Brush.TestIdle}" Width="7" Height="7" Margin="0,0,12,0"/>
+                  <TextBlock Text="{DynamicResource Loc.TcpTls}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Name="TestLine3" Text="{DynamicResource Loc.Pending}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38"/>
+                <TextBlock Grid.Column="2" Name="TestValue3" Text="—" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.TestPending}" FontSize="13" FontWeight="SemiBold"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="4" BorderThickness="0,0,0,0" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="163"/><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="TestDot4" Fill="{DynamicResource Brush.TestIdle}" Width="7" Height="7" Margin="0,0,12,0"/>
+                  <TextBlock Text="{DynamicResource Loc.UdpStun}" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Name="TestLine4" Text="{DynamicResource Loc.Pending}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="38"/>
+                <TextBlock Grid.Column="2" Name="TestValue4" Text="—" HorizontalAlignment="Right" Foreground="{DynamicResource Brush.TestPending}" FontSize="13" FontWeight="SemiBold"/>
+              </Grid>
+            </Border>
+          </Grid>
+        </Border>
+        <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="18,12,18,12">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition/></Grid.RowDefinitions>
+            <TextBlock Text="{DynamicResource Loc.Events}" Style="{StaticResource Title}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <TextBlock Name="LastTest" Style="{StaticResource Muted}" Margin="0,0,15,0"/>
+              <Button Name="CopyBtn" Height="31" Content="{DynamicResource Loc.CopyReport}" FontSize="12"/>
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" Margin="0,9,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Name="LogItems"/>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+      <Grid Grid.Row="1" Name="Options" Visibility="Collapsed" Margin="25,20,25,0">
+        <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="1.22*"/><RowDefinition Height="15"/><RowDefinition MinHeight="174"/><RowDefinition Height="39"/></Grid.RowDefinitions>
+        <TextBlock Text="{DynamicResource Loc.Settings}" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Top"/>
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="21,5">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,60,0">
+                  <TextBlock Text="{DynamicResource Loc.AutoLaunch}" FontSize="15" FontWeight="SemiBold"/>
+                  <TextBlock Text="{DynamicResource Loc.ManualOnly}" Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" Name="AutoSwitch" AutomationProperties.Name="{DynamicResource Loc.AutoLaunch}"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,60,0">
+                  <TextBlock Text="{DynamicResource Loc.RepairStartup}" FontSize="15" FontWeight="SemiBold"/>
+                  <TextBlock Text="{DynamicResource Loc.RepairInfo}" Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" Name="RepairSwitch" AutomationProperties.Name="{DynamicResource Loc.RepairStartup}"/>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" BorderThickness="0,0,0,0" BorderBrush="{DynamicResource Brush.Stroke}">
+              <Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,60,0">
+                  <TextBlock Text="{DynamicResource Loc.AutoClose}" FontSize="15" FontWeight="SemiBold"/>
+                  <TextBlock Text="{DynamicResource Loc.CloseInfo}" Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" Name="ExitSwitch" AutomationProperties.Name="{DynamicResource Loc.AutoClose}"/>
+              </Grid>
+            </Border>
+          </Grid>
+        </Border>
+        <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="21,13">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="28"/><RowDefinition/><RowDefinition Height="45"/></Grid.RowDefinitions>
+            <TextBlock Text="{DynamicResource Loc.DiscordModules}" Style="{StaticResource Title}"/>
+            <TextBlock Name="FilesState" Style="{StaticResource Muted}" HorizontalAlignment="Right"/>
+            <StackPanel Grid.Row="1" VerticalAlignment="Center">
+              <TextBlock Text="{DynamicResource Loc.ModuleSource}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+              <TextBlock Text="{DynamicResource Loc.UndoInfo}" Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+              <TextBlock Text="{DynamicResource Loc.CacheInfo}" Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Orientation="Horizontal">
+              <Button Name="UndoBtn" Content="{DynamicResource Loc.Undo}" IsEnabled="False"/>
+              <Button Name="RemoveBtn" Content="{DynamicResource Loc.Disable}" Foreground="{DynamicResource Brush.DangerText}" Background="{DynamicResource Brush.DangerSurface}" BorderBrush="{DynamicResource Brush.DangerStroke}" Margin="10,0,0,0" IsEnabled="False"/>
+              <Button Name="CleanBtn" Content="{DynamicResource Loc.ClearCache}" Margin="10,0,0,0" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <TextBlock Grid.Row="4" Text="{DynamicResource Loc.About}" Style="{StaticResource Muted}" FontSize="12"/>
+      </Grid>
+      <Grid Grid.Row="2" Margin="27,0,27,0">
+        <StackPanel Orientation="Horizontal">
+          <Ellipse Name="FooterLight" Width="6" Height="6" Fill="{DynamicResource Brush.FooterLight}" Margin="0,1,8,0"/>
+          <TextBlock Name="Footer" Text="{DynamicResource Loc.Preparing}" Foreground="{DynamicResource Brush.ChartCaption}" FontSize="12" MaxWidth="585"/>
+        </StackPanel>
+        <TextBlock Name="Session" Text="{DynamicResource Loc.SessionZero}" FontSize="12" Foreground="{DynamicResource Brush.ChartCaption}" HorizontalAlignment="Right"/>
+      </Grid>
+      <Border Name="Welcome" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" Background="{DynamicResource Brush.Canvas}" Padding="25,20,25,24">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="1.08*" MinHeight="130"/><RowDefinition Height="14"/>
+            <RowDefinition Height="111"/><RowDefinition Height="14"/><RowDefinition MinHeight="134"/>
+            <RowDefinition Height="60"/>
+          </Grid.RowDefinitions>
+          <Border Style="{StaticResource Panel}" Background="{DynamicResource Brush.WizardSurface}" BorderBrush="{DynamicResource Brush.WizardStroke}" Padding="24,0,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="1.43*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Image Name="WelcomeWave" Grid.Column="1" Stretch="Fill" Margin="-65,0,0,0"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,0,2">
+                <TextBlock Text="{DynamicResource Loc.FirstStart}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource Brush.WizardBadge}" Margin="0,0,0,5"/>
+                <TextBlock Text="{DynamicResource Loc.WizardTitle}" FontSize="28" FontWeight="SemiBold"/>
+                <TextBlock Text="{DynamicResource Loc.WizardIntro}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.WizardDescription}" FontSize="14" MaxWidth="395" HorizontalAlignment="Left" Margin="0,7,10,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="15"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="18,12">
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="WizardDot0" Fill="{DynamicResource Brush.WizardDot}" Width="8" Height="8" Margin="0,0,10,0"/>
+                  <TextBlock Text="Happ" Style="{StaticResource Title}"/>
+                </StackPanel>
+                <TextBlock Name="WizardState0" Text="{DynamicResource Loc.Searching}" Foreground="{DynamicResource Brush.WizardState}" Margin="0,7,0,0"/>
+                <TextBlock Name="WizardNote0" Text="{DynamicResource Loc.CheckInstall}" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="18,12">
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Name="WizardDot1" Fill="{DynamicResource Brush.WizardDot}" Width="8" Height="8" Margin="0,0,10,0"/>
+                  <TextBlock Text="Discord" Style="{StaticResource Title}"/>
+                </StackPanel>
+                <TextBlock Name="WizardState1" Text="{DynamicResource Loc.Searching}" Foreground="{DynamicResource Brush.WizardState}" Margin="0,7,0,0"/>
+                <TextBlock Name="WizardNote1" Text="{DynamicResource Loc.CheckInstall}" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Border Grid.Row="4" Style="{StaticResource Panel}" Padding="19,10">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition Height="1.25*"/></Grid.RowDefinitions>
+              <TextBlock Text="{DynamicResource Loc.WizardRepairTip}" FontWeight="SemiBold"/>
+              <CheckBox Name="WizardRepair" Style="{StaticResource Switch}" HorizontalAlignment="Right" AutomationProperties.Name="{DynamicResource Loc.WizardRepair}"/>
+              <TextBlock Grid.Row="1" Text="{DynamicResource Loc.WizardExitTip}" FontWeight="SemiBold"/>
+              <CheckBox Grid.Row="1" Name="WizardExit" Style="{StaticResource Switch}" HorizontalAlignment="Right" AutomationProperties.Name="{DynamicResource Loc.WizardExit}"/>
+              <TextBlock Grid.Row="2" Text="{DynamicResource Loc.SetupNotice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="5" Margin="0,15,0,0">
+            <TextBlock Text="{DynamicResource Loc.NoService}" Style="{StaticResource Muted}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Name="SkipBtn" Content="{DynamicResource Loc.Skip}" Margin="0,0,10,0"/>
+              <Button Name="SetupBtn" Content="{DynamicResource Loc.SetupStart}" Style="{StaticResource Primary}" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+      <Border Name="LanguageMenu" Visibility="Collapsed" Grid.RowSpan="3" Padding="6" Background="{DynamicResource Brush.Menu}"
+              BorderBrush="{DynamicResource Brush.MenuStroke}" BorderThickness="1" CornerRadius="12" Panel.ZIndex="10"
+              VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,53,128,0"
+              KeyboardNavigation.TabNavigation="Cycle" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+        <StackPanel>
+          <Button Name="Chooseen" AutomationProperties.Name="English" Padding="10,0" BorderBrush="Transparent" Background="Transparent">
+            <Grid Width="145">
+              <TextBlock Text="English"/>
+              <TextBlock Name="Marken" FontFamily="Segoe MDL2 Assets" FontWeight="Normal" Foreground="{DynamicResource Brush.PickerIcon}" HorizontalAlignment="Right" Text="&#xE73E;"/>
+            </Grid>
+          </Button>
+          <Button Name="Chooseuk" AutomationProperties.Name="Українська" Padding="10,0" BorderBrush="Transparent" Background="Transparent">
+            <Grid Width="145">
+              <TextBlock Text="Українська"/>
+              <TextBlock Name="Markuk" FontFamily="Segoe MDL2 Assets" FontWeight="Normal" Foreground="{DynamicResource Brush.PickerIcon}" HorizontalAlignment="Right" Text="&#xE73E;"/>
+            </Grid>
+          </Button>
+          <Button Name="Chooseru" AutomationProperties.Name="Русский" Padding="10,0" BorderBrush="Transparent" Background="Transparent">
+            <Grid Width="145">
+              <TextBlock Text="Русский"/>
+              <TextBlock Name="Markru" FontFamily="Segoe MDL2 Assets" FontWeight="Normal" Foreground="{DynamicResource Brush.PickerIcon}" HorizontalAlignment="Right" Text="&#xE73E;"/>
+            </Grid>
+          </Button>
+        </StackPanel>
+      </Border>
+      <Border Name="Toast" Grid.Row="1" Background="{DynamicResource Brush.Toast}" BorderBrush="{DynamicResource Brush.ToastStroke}" BorderThickness="1" Padding="18,12" CornerRadius="11"
+              Margin="28,0,28,12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Visibility="Collapsed" IsHitTestVisible="False">
+        <TextBlock Name="ToastText" FontSize="14" TextWrapping="Wrap" MaxWidth="620"/>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

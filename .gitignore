@@ -1,0 +1,17 @@
+/bin/
+/dist/
+/obj/
+.vs/
+*.user
+*.suo
+*.pdb
+*.log
+*.tmp
+*.backup
+*.pending
+*.pfx
+*.key
+.env
+.env.*
+Thumbs.db
+Desktop.ini
