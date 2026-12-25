@@ -13,6 +13,11 @@ namespace VoxBridge
         static void Render(string[] args)
         {
             var app=new Application();
+            long now=DateTime.UtcNow.Ticks;
+            Assert(!Interface.CheckDue("off",null,now) && Interface.CheckDue("check",null,now) &&
+                !Interface.CheckDue("auto",(now-1).ToString(),now) &&
+                Interface.CheckDue("auto",(now-TimeSpan.TicksPerDay).ToString(),now) &&
+                Interface.CheckDue("check",(now+1).ToString(),now),"Daily update limit and clock changes");
             var ui=new Interface(false);
             bool light=args.Contains("--light");
             if(light) ui.Click("ThemeBtn");
@@ -55,7 +60,18 @@ namespace VoxBridge
             ui.ResetPreview(original);
             ui.ShowWizard(true);save("welcome");ui.ShowWizard(false);
             ui.Get<RadioButton>("TestsTab").IsChecked=true;save("tests");
+            s.Context=new NetworkContext{Proxy=true,RouteShift=true};
+            ui.TestPreview(new Diagnostic{Port=10808,Time=DateTime.Now,Dns=true,Tls=false,Stun=true,Provider="Cloudflare",UdpMs=42,
+                DnsInfo=L.Key("Ipv4Ok"),TlsInfo=L.Key("DiagTls"),UdpInfo=L.Key("StunHapp")+"Cloudflare  ·  42"+L.Key("Ms")});
+            save("route-conflict");
+            Assert(ui.Get<Button>("FixBtn").Content.ToString()==L.Text("ReviewProxy") && ui.ReportText().Contains("RouteShift"),
+                "Proxy review action and redacted network context");
+            s.Context=new NetworkContext();
+            ui.ResetPreview(original);
             ui.Get<RadioButton>("OptionsTab").IsChecked=true;save("settings");
+            ui.Click("UpdatesBtn");save("updates");ui.Click("PanelBack");
+            ui.Click("OptionsChannel");save("channels");ui.Click("PanelBack");
+            ui.CheckUpdateControls();
             ui.Get<RadioButton>("OverviewTab").IsChecked=true;
             s.Processes=5; s.Inspected=true;s.Files=Layout.Preferred(s.Test.Ready?s.Test.Port:10808);s.Loaded=true;
             ui.Accept(s);save("ready-layout");
@@ -67,6 +83,7 @@ namespace VoxBridge
             s.Test=new Probe{Socks=true,Udp=true,Port=22080,Ms=1};
             ui.Accept(s);save("restart");
             Assert(!ui.ReportText().Contains(Clients.Local),"Report redaction");
+            ui.CheckClientChoice();
             ui.Window.Close();app.Shutdown();
         }
     }
@@ -74,6 +91,34 @@ namespace VoxBridge
     internal sealed partial class Interface
     {
         internal void Click(string name){Btn(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+        internal void CheckUpdateControls()
+        {
+            Click("UpdatesBtn");
+            var daily=Get<CheckBox>("DailySwitch");
+            var install=Get<CheckBox>("InstallSwitch");
+            Checks.Verify(daily.IsChecked==true && install.IsChecked==false && !Btn("RestoreBuild").IsEnabled,
+                "Check only by default and do not offer rollback without a backup");
+            daily.IsChecked=false;
+            daily.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Checks.Verify(mode=="off" && !install.IsEnabled,"Turning off update checks disables auto-install");
+            daily.IsChecked=true;
+            daily.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            install.IsChecked=true;
+            install.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Checks.Verify(mode=="auto" && install.IsChecked==true,"Opt in to automatic updates");
+            Click("PanelBack");
+        }
+        internal void CheckClientChoice()
+        {
+            Click("CardChannel");
+            Click("PickPTB");
+            Checks.Verify(channel==DiscordChannel.Ptb && view==null && report==null && history.Total==0 && onboarding && lines.Count==0,
+                "Channel change resets samples, messages and checks");
+            Click("WizardChannel");
+            Click("PickCanary");
+            Checks.Verify(channel==DiscordChannel.Canary && Btn("WizardChannel").Content.ToString().Contains("Canary"),
+                "Canary in first-run wizard");
+        }
         internal void CheckDialog()
         {
             var dialog=CreateDialog(L.Key("RemoveTitle"),L.Key("RemoveBody")+L.Key("CallNotice"));

@@ -21,6 +21,7 @@ namespace VoxBridge
         {
             string text=(title??"").ToLowerInvariant();
             return text.Contains("checking for updates") || text.Contains("discord updater") ||
+                text.Contains("discord ptb updater") || text.Contains("discord canary updater") ||
                 text.Contains("update failed") || text.Contains("проверка обновлений") ||
                 text.Contains("проверяем обновления") || text.Contains("не удалось обновить") ||
                 text.Contains("перевірка оновлень") || text.Contains("перевіряємо оновлення") ||
@@ -60,12 +61,12 @@ namespace VoxBridge
             return false;
         }
 
-        internal static bool IsUpdating()
+        internal static bool IsUpdating(DiscordChannel channel)
         {
             try
             {
-                string log=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "discord","logs","Discord_updater_rCURRENT.log");
+                string log=Path.Combine(channel.Profile,"logs",channel.Stem+"_updater_rCURRENT.log");
+                if(!File.Exists(log)) log=Path.Combine(channel.Profile,"logs","Discord_updater_rCURRENT.log");
                 if(!File.Exists(log) || File.GetLastWriteTimeUtc(log)<DateTime.UtcNow.AddSeconds(-50)) return false;
                 using(var fs=new FileStream(log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                 {

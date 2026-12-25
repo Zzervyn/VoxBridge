@@ -21,6 +21,22 @@ namespace VoxBridge
         [STAThread]
         internal static void Main(string[] args)
         {
+            if(args.Length==1 && args[0]=="--verify-update")
+            {
+                Environment.ExitCode=1;
+                try
+                {
+                    L.Select(L.SavedLanguage());
+                    var probe=new Application();
+                    var window=new Interface(false).Window;
+                    window.Measure(new Size(916,706));
+                    window.Close();
+                    probe.Shutdown();
+                    Environment.ExitCode=0;
+                }
+                catch(Exception){Environment.ExitCode=1;}
+                return;
+            }
             bool first;
             using(var owner=new Mutex(true,@"Local\VoxBridge.Desktop.1",out first))
             using(var show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\VoxBridge.Show.1"))
@@ -55,8 +71,9 @@ namespace VoxBridge
     {
         internal readonly Window Window;
         readonly bool live;
-        readonly Preferences prefs;
-        readonly History history=new History();
+        DiscordChannel channel=DiscordChannel.Stable;
+        Preferences prefs;
+        History history=new History();
         sealed class Entry {internal string Stamp, Message;}
         readonly List<Entry> lines=new List<Entry>();
         readonly DispatcherTimer timer=new DispatcherTimer();
@@ -98,8 +115,9 @@ namespace VoxBridge
                 Get<Image>("Logo").Source=Window.Icon;
             }
             BindTheme();
-            try {prefs=live?Preferences.Load():new Preferences();}
-            catch {prefs=new Preferences{Auto=false}; error=L.Key("PrefsFailed");}
+            if(live) channel=DiscordChannel.Load();
+            try {prefs=live?Preferences.Load(channel):new Preferences();}
+            catch {prefs=new Preferences(channel){Auto=false,Repair=false,ExitAfterStart=false}; error=L.Key("PrefsFailed");}
             Window.SourceInitialized+=delegate
             {
                 int corner=2;
@@ -132,6 +150,7 @@ namespace VoxBridge
                 if(Confirm(L.Key("ClearTitle"),L.Key("ClearBody")))
                     Run(Job.Clean);
             });
+            BindTools();
             BindLanguage();
             BindSwitches();
             foreach(string k in new[]{"Auto","Repair","Exit"})
@@ -152,11 +171,13 @@ namespace VoxBridge
                 Get<Border>("Outer").Padding=max?new Thickness(7):new Thickness(0);
             };
             Window.Closing+=(sender,e)=>{
-                if(writing) {e.Cancel=true; Toast(L.Key("Finishing")); return;}
+                if(writing || installing) {e.Cancel=true; Toast(L.Key("Finishing")); return;}
                 closing=true; timer.Stop();notice.Stop();
             };
             timer.Interval=TimeSpan.FromSeconds(1);
             timer.Tick+=delegate {
+                if(installing || panelOpen || openingPanel) return;
+                if(TryAutoInstall()) return;
                 Set("Session",L.Key("Session")+History.Duration(DateTime.Now-history.Since));
                 if(exitIn>0)
                 {
@@ -178,6 +199,7 @@ namespace VoxBridge
             Active("Welcome",onboarding); Active("Tabs",!onboarding);
             if(monitorOnly) Log(L.Key("MonitorOnly"));
             timer.Start();
+            if(!onboarding && !monitorOnly) CheckAtLaunch();
             Run(!onboarding && prefs.Auto && !monitorOnly?Job.Start:Job.Refresh);
         }
 

@@ -35,11 +35,29 @@ namespace VoxBridge
         [DllImport("wintrust.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
         static extern int WinVerifyTrust(IntPtr hwnd,ref Guid action,[In,Out] WinData data);
 
+        // The bundled Discord modules are native AMD64 DLLs. A signed x86 client is still incompatible.
+        internal static bool IsAmd64(string path)
+        {
+            using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+            using(var r=new BinaryReader(f))
+            {
+                if(f.Length<64 || r.ReadUInt16()!=0x5A4D) return false;
+                f.Position=60;
+                uint offset=r.ReadUInt32();
+                if(offset>f.Length-6) return false;
+                f.Position=offset;
+                return r.ReadUInt32()==0x4550 && r.ReadUInt16()==0x8664;
+            }
+        }
+
         internal static void Require(string path, bool happ)
         {
             string target=happ?"Happ":"Discord";
-            if(!File.Exists(path) || !Path.GetFileName(path).Equals(target+".exe",StringComparison.OrdinalIgnoreCase))
+            if(!File.Exists(path) || (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0 ||
+                !(happ?Path.GetFileName(path).Equals("Happ.exe",StringComparison.OrdinalIgnoreCase):
+                    DiscordChannel.All.Any(c=>c.Exe.Equals(Path.GetFileName(path),StringComparison.OrdinalIgnoreCase))))
                 throw new UserError(L.Key("Missing")+target+L.Key("InstallOfficial"));
+            if(!happ && !IsAmd64(path)) throw new UserError(L.Key("ClientX64"));
             Guid action=new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
             var file=new WinFile{Path=path};
             IntPtr mem=Marshal.AllocHGlobal(file.Size);
@@ -66,6 +84,9 @@ namespace VoxBridge
 
     internal sealed class Snapshot
     {
+        internal DiscordChannel Channel=DiscordChannel.Stable;
+        internal NetworkContext Context=new NetworkContext();
+        internal bool OtherClient;
         internal string Happ, Discord, RunningPath;
         internal bool HappOpen, Loaded, Inspected, OtherVersion, UnknownProcess;
         internal bool LargeWindow, SmallWindow, Hung, UpdateWindow;
@@ -73,7 +94,7 @@ namespace VoxBridge
         internal HappOptions Options=new HappOptions();
         internal string Route
         {
-            get {return Options.Marker+"/"+Options.Owner+"/"+Test.Port;}
+            get {return Channel.Label+"/"+Options.Marker+"/"+Options.Owner+"/"+Test.Port+"/"+Context.Marker;}
         }
         internal int Processes, Tcp, SocksTcp, UdpSockets;
         internal Probe Test=new Probe();
@@ -90,7 +111,6 @@ namespace VoxBridge
     internal static class Clients
     {
         internal static readonly string Local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        internal static readonly string Root=Path.Combine(Local,"Discord");
         internal static readonly string Home=Path.Combine(Local,"VoxBridge");
         static readonly int CurrentSession=Process.GetCurrentProcess().SessionId;
         static readonly string[] CoreNames={"Happ","xray","sing-box","happd","happ-core","happ-xray"};
@@ -199,9 +219,10 @@ namespace VoxBridge
             return null;
         }
 
-        internal static string Latest(string root)
+        internal static string Latest(string root,DiscordChannel channel=null)
         {
-            if(!Directory.Exists(root)) return null;
+            channel=channel??DiscordChannel.Stable;
+            if(!Directory.Exists(root) || (File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0) return null;
             Version selected=null;
             try
             {
@@ -230,20 +251,21 @@ namespace VoxBridge
                 Version v;
                 if(!Version.TryParse(Path.GetFileName(dir).Substring(4),out v)) continue;
                 if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0) continue;
-                string exe=Path.Combine(dir,"Discord.exe");
-                if(selected!=null && selected==v && File.Exists(exe)) return exe;
-                if((max==null || v>max) && File.Exists(exe))
+                string exe=Path.Combine(dir,channel.Exe);
+                if(!File.Exists(exe) || (File.GetAttributes(exe)&FileAttributes.ReparsePoint)!=0) continue;
+                if(selected!=null && selected==v) return exe;
+                if(max==null || v>max)
                 { result=exe; max=v; }
             }
             return result;
         }
 
-        internal static bool IsDiscord(string path)
+        internal static bool IsDiscord(string path,DiscordChannel channel)
         {
-            if(String.IsNullOrEmpty(path) || !String.Equals(Path.GetFileName(path),"Discord.exe",Ignore)) return false;
+            if(String.IsNullOrEmpty(path) || !String.Equals(Path.GetFileName(path),channel.Exe,Ignore)) return false;
             string folder=Path.GetDirectoryName(path);
             Version v;
-            return String.Equals(Path.GetDirectoryName(folder),Root,Ignore) && Path.GetFileName(folder).StartsWith("app-",Ignore)
+            return String.Equals(Path.GetDirectoryName(folder),channel.Root,Ignore) && Path.GetFileName(folder).StartsWith("app-",Ignore)
                 && Version.TryParse(Path.GetFileName(folder).Substring(4),out v);
         }
 
@@ -287,7 +309,8 @@ namespace VoxBridge
         static HashSet<int> FindDiscord(Snapshot state)
         {
             var pids=new HashSet<int>();
-            foreach(var p in Process.GetProcessesByName("Discord"))
+            var channel=state.Channel;
+            foreach(var p in Process.GetProcessesByName(channel.Stem))
             using(p)
             {
                 try
@@ -295,7 +318,7 @@ namespace VoxBridge
                     if(p.SessionId!=CurrentSession) continue;
                     string path=Image(p.Id);
                     if(path==null){ state.UnknownProcess=true; continue; }
-                    if(!IsDiscord(path)) continue;
+                    if(!IsDiscord(path,channel)){state.UnknownProcess=true;continue;}
                     pids.Add(p.Id);
                     LaunchHealth.ObserveWindow(state,p);
                     state.RunningPath=path;
@@ -314,9 +337,10 @@ namespace VoxBridge
             return pids;
         }
 
-        internal static Snapshot Capture(int hint)
+        internal static Snapshot Capture(int hint,DiscordChannel channel=null)
         {
-            var s=new Snapshot{Discord=Latest(Root),Options=HappOptions.Read()};
+            channel=channel??DiscordChannel.Stable;
+            var s=new Snapshot{Channel=channel,Discord=Latest(channel.Root,channel),Options=HappOptions.Read()};
             if(s.Discord!=null) s.Files=Layout.Read(Path.GetDirectoryName(s.Discord));
             var owners=FindHapp(s);
             var pids=FindDiscord(s);
@@ -325,6 +349,8 @@ namespace VoxBridge
             int[] ports=Connections.Listeners(rows,owners,pref);
             s.Test=Socks.Select(ports,n=>Socks.Check(n,550));
             s.Options.Bind(rows,owners,s.Test.Port);
+            s.Context=NetworkContext.Read(rows,owners,s.Options);
+            if(s.Options.BrokenPort) s.OtherClient=DiscordChannel.All.Any(c=>c!=channel && DiscordBusy(c));
             if(s.Running)
             {
                 foreach(var r in rows.Where(row=>row.State==5 && row.PeerLocal && pids.Contains(row.Pid)))
@@ -354,12 +380,12 @@ namespace VoxBridge
                 WorkingDirectory=Path.GetDirectoryName(state.Happ),UseShellExecute=false })) {}
         }
 
-        internal static void OpenDiscord(string file,int alternative,int port)
+        internal static void OpenDiscord(string file,int alternative,int port,DiscordChannel channel)
         {
-            if(!IsDiscord(file) || !String.Equals(file,Latest(Root),Ignore)) throw new UserError(L.Key("NewVersionRetry"));
+            if(!IsDiscord(file,channel) || !String.Equals(file,Latest(channel.Root,channel),Ignore)) throw new UserError(L.Key("NewVersionRetry"));
             Trusted.Require(file,false);
             string launchFile=file;
-            string rootLauncher=Path.Combine(Root,"Discord.exe");
+            string rootLauncher=Path.Combine(channel.Root,channel.Exe);
             if(alternative==2 && File.Exists(rootLauncher))
             {
                 Trusted.Require(rootLauncher,false);
@@ -373,17 +399,17 @@ namespace VoxBridge
             using(Process.Start(start)) {}
         }
 
-        internal static bool DiscordBusy()
+        internal static bool DiscordBusy(DiscordChannel channel)
         {
             bool busy=false;
-            foreach(var process in Process.GetProcessesByName("Discord"))
+            foreach(var process in Process.GetProcessesByName(channel.Stem))
             using(process)
             {
                 try
                 {
                     if(process.SessionId!=CurrentSession) continue;
-                    string image=Image(process.Id);
-                    if(image==null || IsDiscord(image)) busy=true;
+                    // Treat a process with an unreadable or unfamiliar path as busy, too.
+                    busy=true;
                 }
                 catch(InvalidOperationException) {}
             }
@@ -391,25 +417,25 @@ namespace VoxBridge
         }
 
         // Restrict restarts to the exact Discord processes observed before this operation.
-        internal static void StopForRestart(string expected)
+        internal static void StopForRestart(string expected,DiscordChannel channel)
         {
             var list=new List<Process>();
             try
             {
-                foreach(var p in Process.GetProcessesByName("Discord"))
+                foreach(var p in Process.GetProcessesByName(channel.Stem))
                 {
-                    if(p.SessionId==CurrentSession && IsDiscord(Image(p.Id))) list.Add(p);
+                    if(p.SessionId==CurrentSession && IsDiscord(Image(p.Id),channel)) list.Add(p);
                     else p.Dispose();
                 }
                 if(String.Join(",",list.Select(p=>p.Id).OrderBy(id=>id))!=expected)
                     throw new UserError(L.Key("ProcessesChanged"));
-                foreach(var path in list.Select(p=>Image(p.Id)).Where(IsDiscord).Distinct()) Trusted.Require(path,false);
-                if(LaunchHealth.IsUpdating()) throw new UserError(L.Key("WaitUpdate"));
+                foreach(var path in list.Select(p=>Image(p.Id)).Where(path=>IsDiscord(path,channel)).Distinct()) Trusted.Require(path,false);
+                if(LaunchHealth.IsUpdating(channel)) throw new UserError(L.Key("WaitUpdate"));
                 foreach(var p in list) try { if(!p.HasExited) p.CloseMainWindow(); } catch(InvalidOperationException) {}
                 if(list.Count>0) Thread.Sleep(1250);
                 foreach(var p in list)
                 {
-                    try { if(!p.HasExited && IsDiscord(Image(p.Id))) p.Kill(); } catch(InvalidOperationException) {}
+                    try { if(!p.HasExited && IsDiscord(Image(p.Id),channel)) p.Kill(); } catch(InvalidOperationException) {}
                 }
                 foreach(var p in list) try {p.WaitForExit(2200);} catch(InvalidOperationException) {}
             }

@@ -8,17 +8,19 @@ namespace VoxBridge
     internal sealed class Preferences
     {
         internal bool Done, Auto=true, Repair=true, ExitAfterStart=true;
-        static readonly string PathName=Path.Combine(Clients.Home,"options.ini");
-        internal static Preferences Load()
+        readonly string pathName;
+        internal Preferences(DiscordChannel channel=null){pathName=(channel??DiscordChannel.Stable).Options;}
+        internal static Preferences Load(DiscordChannel channel)
         {
-            if(!File.Exists(PathName)) return new Preferences();
-            var lines=File.ReadAllLines(PathName);
-            return new Preferences {Done=lines.Contains("Done=1"),Auto=lines.Contains("Auto=1"),
+            var path=channel.Options;
+            if(!File.Exists(path)) return new Preferences(channel);
+            var lines=File.ReadAllLines(path);
+            return new Preferences(channel) {Done=lines.Contains("Done=1"),Auto=lines.Contains("Auto=1"),
                 Repair=!lines.Contains("Repair=0"),ExitAfterStart=!lines.Contains("Exit=0")};
         }
         internal void Save()
         {
-            Backup.Save(PathName,System.Text.Encoding.ASCII.GetBytes("Done="+(Done?"1":"0")+"\r\nAuto="+(Auto?"1":"0")+
+            Backup.Save(pathName,System.Text.Encoding.ASCII.GetBytes("Done="+(Done?"1":"0")+"\r\nAuto="+(Auto?"1":"0")+
                 "\r\nRepair="+(Repair?"1":"0")+"\r\nExit="+(ExitAfterStart?"1":"0")+"\r\n"));
         }
     }

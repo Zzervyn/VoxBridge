@@ -29,7 +29,7 @@ namespace VoxBridge
         internal bool CanRepair(Snapshot s)
         {
             return BrokenPort && !readOnlyPorts && !s.Test.Socks && !s.Test.AuthRequired && !CoreRunning && !HasListeners &&
-                !Tun && !Lan && s.UdpSockets==0 && !s.UnknownProcess && s.Happ!=null;
+                !Tun && !Lan && s.UdpSockets==0 && !s.UnknownProcess && !s.OtherClient && s.Happ!=null;
         }
         internal string Info(Probe p)
         {

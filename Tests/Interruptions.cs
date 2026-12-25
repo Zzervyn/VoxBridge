@@ -18,6 +18,7 @@ namespace VoxBridge
 
         void ResetSession()
         {
+            channel=expectedClient=DiscordChannel.Stable;
             failWrite=failPrefs=leavePending=pendingChange=dropAfterStop=dropAfterWrite=dropOnCommit=false;
             failedStun=dnsFault=switchDuringProbe=rejectEdit=false;
             calls.Clear();probes=failCount=0;
@@ -82,6 +83,14 @@ namespace VoxBridge
                 finally {ui.Window.Close();}
             };
             await scenario("remove",u=>u.FailChange(Job.Remove,true,true,false));
+            await scenario("targeted port repair",async u=>{
+                online=false;running=false;preference=0;
+                await u.RunOne(Job.Refresh);
+                Checks.Verify(u.Btn("FixBtn").Content.ToString()==L.Text("FixPort"),"Diagnosis offers a port repair");
+                await u.RunOne(Job.Prepare);
+                Expected("edit Happ");
+                Checks.Verify(!running && !u.waiting && u.ValidRoute(u.view),"Port repair retests UDP without launching Discord");
+            });
             await scenario("undo with launch disabled",u=>u.FailChange(Job.Undo,false,true,false));
             await scenario("already closed",u=>u.FailChange(Job.Remove,true,false,false));
             await scenario("pending rollback",u=>u.FailChange(Job.Remove,true,true,true));

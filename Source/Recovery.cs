@@ -21,7 +21,7 @@ namespace VoxBridge
             while(!closing && !cancelWatch)
             {
                 int seconds=(int)elapsed.Elapsed.TotalSeconds;
-                bool moving=await Task.Run(()=>LaunchHealth.IsUpdating());
+                bool moving=await Task.Run(()=>LaunchHealth.IsUpdating(channel));
                 var health=LaunchHealth.Assess(state,seconds,existing,moving);
                 if(health==Health.Ready)
                 {
@@ -58,9 +58,9 @@ namespace VoxBridge
                     Progress(retries==0?L.Key("Starting"):L.Key("Alternate"));
                     try
                     {
-                        if(!Clients.DiscordBusy())
+                        if(!Clients.DiscordBusy(channel))
                         {
-                            await Task.Run(()=>Clients.OpenDiscord(state.Discord,retries,withProxy?state.Test.Port:0));
+                            await Task.Run(()=>Clients.OpenDiscord(state.Discord,retries,withProxy?state.Test.Port:0,channel));
                             startedDiscord=true;
                             Log(retries==0?L.Key("Launch"):retries==1?L.Key("Relaunch"):L.Key("RetryUpdater"));
                         }
@@ -134,7 +134,7 @@ namespace VoxBridge
                     startupProblem=L.Key("WaitProcesses");
                     break;
                 }
-                var current=LaunchHealth.Assess(state,60,false,await Task.Run(()=>LaunchHealth.IsUpdating()));
+                var current=LaunchHealth.Assess(state,60,false,await Task.Run(()=>LaunchHealth.IsUpdating(channel)));
                 if(current==Health.Ready) continue;
                 if(!LaunchHealth.MayRetry(state,current,retries,prefs.Repair) || (withProxy && !ValidRoute(state)) ||
                     (!wasOpen && current==Health.Exited && state.OtherVersion))

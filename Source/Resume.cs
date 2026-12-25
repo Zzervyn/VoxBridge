@@ -29,7 +29,7 @@ namespace VoxBridge
 
         async Task CloseForChange(Snapshot state,int attempt=0)
         {
-            await Task.Run(()=>Clients.StopForRestart(state.ProcessSet));
+            await Task.Run(()=>Clients.StopForRestart(state.ProcessSet,state.Channel));
             stopped=state;stoppedAttempt=attempt;
         }
 
@@ -89,9 +89,9 @@ namespace VoxBridge
                     if(!ValidRoute(current)) {Log(L.Key("ReopenSkipped"));return;}
                 }
                 if(OriginalSession(before,current) && !closing &&
-                    !await Task.Run(()=>LaunchHealth.IsUpdating() || Clients.DiscordBusy()))
+                    !await Task.Run(()=>LaunchHealth.IsUpdating(channel) || Clients.DiscordBusy(channel)))
                 {
-                    await Task.Run(()=>Clients.OpenDiscord(current.Discord,0,current.Matches?current.Test.Port:0));
+                    await Task.Run(()=>Clients.OpenDiscord(current.Discord,0,current.Matches?current.Test.Port:0,channel));
                     Log(L.Key("Reopened"));
                     view=await Read();
                     return;

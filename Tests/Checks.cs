@@ -23,6 +23,7 @@ namespace VoxBridge
         static void Live(bool network)
         {
             var s=Clients.Capture(0);
+            Console.WriteLine("Network: "+L.Render(s.Context.Summary)+" / "+L.Render(L.Key(Advice.For(s,null,false,false).Key)));
             Console.WriteLine("Happ {0}, Discord {1} loaded {2} known {3} config {4}, TCP {5}, UDP {6}",
               s.Happ!=null,s.Version,s.Loaded,s.Files!=null && s.Files.Known,s.Files==null?0:s.Files.Port,s.Tcp,s.UdpSockets);
             Console.WriteLine("SOCKS {0} UDP {1}, port {2}, {3} ms stage {4}",s.Test.Socks,s.Test.Udp,s.Test.Port,s.Test.Ms,Plan.Next(s,false));
@@ -34,6 +35,9 @@ namespace VoxBridge
                 var d=Socks.Run(s.Test.Port);
                 Console.WriteLine("Happ settings: "+L.Render(s.Options.Info(s.Test))+", known="+s.Options.Known+", valid port="+(!s.Options.BrokenPort)+", owner="+(s.Options.Owner!=0));
                 double fallback;
+                d.Route=s.Route;
+                var advice=Advice.For(s,d,false,false);
+                Console.WriteLine(L.Render(L.Key(advice.Key)+" / "+advice.Detail));
                 Console.WriteLine("Secondary endpoint via Happ: "+Socks.ProbeStun(s.Test.Port,true,out fallback)+" / "+fallback+" ms");
                 Console.WriteLine("Update TLS over Happ: "+Socks.Updates(s.Test.Port));
                 Console.WriteLine(L.Render("Live: "+d.DnsInfo+" / "+d.TlsInfo+" / "+d.UdpInfo));
@@ -48,9 +52,17 @@ namespace VoxBridge
             L.Select(language==null?"ru":language.Substring(7));
             try
             {
-                if(args.Contains("--live")) Live(args.Contains("--net"));
+                if(args.Contains("--github"))
+                {
+                    var r=ReleaseInfo.Latest();
+                    var bytes=r.Download();
+                    Console.WriteLine("Verified GitHub release "+r.Version+" / "+bytes.Length+" bytes / "+Layout.Hash(bytes));
+                }
+                else if(args.Contains("--live")) Live(args.Contains("--net"));
                 else {
                     RunCases();
+                    var fixture=args.FirstOrDefault(a=>a.StartsWith("--upgrade="));
+                    if(fixture!=null) UpdateFiles(fixture.Substring(10));
 #if WITH_UI
                     if(args.Contains("--package")) VerifyPackage();
                     if(args.Contains("--flows") || args.Contains("--interruptions")) Interface.RunFlows(args.Contains("--interruptions"));
@@ -80,6 +92,8 @@ namespace VoxBridge
             Protocol();
             Logic();
             HappCases();
+            Features();
+            UpdateCases();
         }
     }
 }

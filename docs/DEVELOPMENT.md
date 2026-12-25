@@ -35,6 +35,16 @@ Compare all 64 characters in the **Hash** column with the **VoxBridge.exe** line
 
 ## Structure
 
+`Channels.cs` defines the three supported Discord installations. The current channel accompanies each snapshot. Its executable name, installation directory, AppData profile, backup key and startup preferences stay together through restarts. The original Stable preference and backup names are preserved.
+
+`Diagnosis.cs` uses local listener ownership, active network adapters and Windows proxy settings. A proxy or VPN on a working route is informational. A change to the route invalidates old results. The copied report omits proxy destinations, adapter names and paths.
+
+`Updates.cs` reads the latest stable release from `Zzervyn/VoxBridge`. A release must have a canonical `vX.Y.Z` tag, a matching AMD64 assembly version and both `VoxBridge.exe` and `SHA256SUMS.txt` as assets with SHA-256 digests. Both hashes come from the same GitHub release. The security of the publishing account and the local installation remains important. The EXE has no Authenticode signature.
+
+The updater stages a file alongside the running executable, saves a DPAPI-protected rollback copy bound to the installation path and new file hash, then uses `File.Replace`. A future release must support `--verify-update` before single-instance activation. This option constructs the real UI without showing a window, modifying profiles or checking the network. A failed probe triggers restoration of the previous image. Manual rollback disables automatic installation.
+
+The offline package test uses a disposable previous EXE and the real build. It covers replacement, a blocked file, startup probe failure, rollback and tampered backup data. Run `bin\Checks.exe --github` separately to download and validate the published release in memory without installing it.
+
 `Source/Main.xaml` defines the UI. `Source/Theme.cs` and `Source/Artwork.cs` handle controls, the graphic and the plot. The UTF-8 files in `Languages` use one key per line, with `\s` for significant spaces and `\n` for line breaks. Keep keys identical across all three catalogs. Deferred messages use `L.Key` and are resolved at presentation time. Do not copy native exception text, profile names or absolute paths into reports.
 
 `Actions.cs`, `Resume.cs`, `Preflight.cs`, `Recovery.cs` and `Health.cs` coordinate setup and startup checks. `Setup.cs` validates module hashes and saves the previous file set with Windows DPAPI for the current user. An interrupted write leaves a pending backup for recovery. `Cache.cs` restricts cleanup to known cache directories. The application stores its own configuration under `%LOCALAPPDATA%\VoxBridge`.

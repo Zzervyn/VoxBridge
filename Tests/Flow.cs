@@ -23,23 +23,32 @@ namespace VoxBridge
         static bool dnsFault;
         static string selection="initial";
         static bool switchDuringProbe;
+        static DiscordChannel expectedClient=DiscordChannel.Stable;
+        static void CheckClient(DiscordChannel actual)
+        {
+            if(actual!=expectedClient) throw new Exception("Unexpected client "+actual.Label);
+        }
         static class Clients
         {
             public static string Local { get {return VoxBridge.Clients.Local;} }
-            public static Snapshot Capture(int hint)
+            public static Snapshot Capture(int hint,DiscordChannel channel=null)
             {
-                return new Snapshot{Discord=@"C:\fixture\app-1.0.0\Discord.exe",Happ="Happ.exe",Inspected=true,
+                channel=channel??DiscordChannel.Stable;
+                CheckClient(channel);
+                return new Snapshot{Channel=channel,Discord=Path.Combine(@"C:\fixture",channel.Stem,"app-1.0.0",channel.Exe),Happ="Happ.exe",Inspected=true,
                     HappOpen=online,Options=new HappOptions{Marker=selection,Owner=77,Socks=preference,Known=true},Test=online?new Probe{Port=port,Socks=true,Udp=true,Ms=.7}:new Probe(),
                     Processes=running?5:0,Files=installed,Loaded=running && installed.Full,
                     LargeWindow=running && simulated==Health.Ready,SmallWindow=simulated==Health.CheckUpdates};
             }
             public static void OpenHapp(string file,bool connect){calls.Add("Happ");online=true;}
             public static void CloseIdleHapp(Snapshot state) {throw new Exception("Unexpected Happ shutdown");}
-            public static bool DiscordBusy(){return running;}
-            public static void StopForRestart(string expected){calls.Add("stop");running=false;simulated=Health.Ready;
+            public static bool DiscordBusy(DiscordChannel channel){CheckClient(channel);return running;}
+            public static void StopForRestart(string expected,DiscordChannel channel){CheckClient(channel);calls.Add("stop");running=false;simulated=Health.Ready;
                 if(dropAfterStop) online=false;}
-            public static void OpenDiscord(string file,int alternative,int proxy)
+            public static void OpenDiscord(string file,int alternative,int proxy,DiscordChannel channel)
             {
+                CheckClient(channel);
+                if(Path.GetFileName(file)!=channel.Exe) throw new Exception("Unexpected executable");
                 calls.Add("start"+alternative);
                 if(failCount>0){failCount--;running=false;simulated=Health.Exited;}
                 else {running=true;simulated=Health.Ready;}
@@ -69,6 +78,7 @@ namespace VoxBridge
             public static bool Pending(string exe){return pendingChange;}
             public static bool Change(Snapshot s,int newPort,bool restore)
             {
+                CheckClient(s.Channel);
                 if(running) throw new Exception("Changing files of a running app");
                 if(dropOnCommit){online=false;throw new PortChangedException();}
                 if(failWrite)
@@ -83,8 +93,9 @@ namespace VoxBridge
         }
         static class Cache
         {
-            public static CleanResult Clear()
+            public static CleanResult Clear(DiscordChannel channel)
             {
+                CheckClient(channel);
                 if(running) throw new Exception("Unexpected live cache cleanup");
                 calls.Add("clean");return new CleanResult{Files=6,Bytes=1600};
             }
@@ -92,15 +103,16 @@ namespace VoxBridge
         static class Trusted {public static void Require(string file,bool happ){}}
         static class LaunchHealth
         {
-            public static bool IsUpdating(){return simulated==Health.StillUpdating;}
+            public static bool IsUpdating(DiscordChannel channel){CheckClient(channel);return simulated==Health.StillUpdating;}
             public static Health Assess(Snapshot s,int t,bool existing,bool progress){return simulated;}
             public static string Reason(Health h){return VoxBridge.LaunchHealth.Reason(h);}
             public static bool MayRetry(Snapshot s,Health h,int n,bool enabled){return VoxBridge.LaunchHealth.MayRetry(s,h,n,enabled);}
         }
         sealed class Preferences
         {
+            public Preferences(DiscordChannel channel=null){}
             public bool Auto=true,Done,Repair=true,ExitAfterStart=true;
-            public static Preferences Load(){return new Preferences();}
+            public static Preferences Load(DiscordChannel channel){return new Preferences();}
             public void Save()
             {
                 if(failPrefs) throw new IOException("Fixture settings failure");
@@ -187,12 +199,27 @@ namespace VoxBridge
             state=await StartPair(Clients.Capture(0),false);Expected("");
             simulated=Health.CheckUpdates;prefs.Repair=false;
             state=await StartPair(Clients.Capture(0),false);Expected("");
+            foreach(var client in new[]{DiscordChannel.Ptb,DiscordChannel.Canary})
+            {
+                ResetSession();
+                channel=expectedClient=client;
+                installed=new Layout();
+                running=false;
+                await RunOne(Job.Start);
+                Expected("install clean start0");
+                Checks.Verify(view.Channel==client && view.Ready && ValidRoute(view),"Setup and launch "+client.Label);
+                await RunOne(Job.Remove);
+                Expected("stop remove clean start0");
+                Checks.Verify(view.Channel==client && view.Files.Empty,"Remove modules only for "+client.Label);
+                channel=expectedClient=DiscordChannel.Stable;
+            }
             Window.Close();
         }
         internal static void RunFlows(bool interruptions)
         {
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var ui=new Interface(true);
+            ui.channel=expectedClient=DiscordChannel.Stable;
             Exception failure=null;
             app.Dispatcher.BeginInvoke(new Action(async delegate {
                 try

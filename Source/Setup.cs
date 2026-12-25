@@ -234,7 +234,9 @@ namespace VoxBridge
         }
         internal static string PathFor(string exe)
         {
-            return Path.Combine(Clients.Home,Path.GetFileName(Path.GetDirectoryName(exe))+".backup");
+            string name=Path.GetFileNameWithoutExtension(exe);
+            string prefix=name.Equals("Discord",StringComparison.OrdinalIgnoreCase)?"":name+"-";
+            return Path.Combine(Clients.Home,prefix+Path.GetFileName(Path.GetDirectoryName(exe))+".backup");
         }
 
         internal static bool Pending(string exe)
@@ -249,12 +251,12 @@ namespace VoxBridge
         internal static bool Change(Snapshot state,int port,bool restore)
         {
             string exe=state.Discord;
-            if(!Clients.IsDiscord(exe) || !String.Equals(exe,Clients.Latest(Clients.Root),StringComparison.OrdinalIgnoreCase))
+            if(!Clients.IsDiscord(exe,state.Channel) || !String.Equals(exe,Clients.Latest(state.Channel.Root,state.Channel),StringComparison.OrdinalIgnoreCase))
                 throw new UserError(L.Key("VersionChanged"));
             Trusted.Require(exe,false);
             var folder=Path.GetDirectoryName(exe);
             string path=PathFor(exe);
-            var now=Clients.Capture(port);
+            var now=Clients.Capture(port,state.Channel);
             if(now.Running || now.UnknownProcess || !String.Equals(now.Discord,exe,StringComparison.OrdinalIgnoreCase))
                 throw new UserError(L.Key("CloseFirst"));
             if(restore)

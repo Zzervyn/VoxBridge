@@ -248,7 +248,7 @@
                     <Path Data="M 2,12 L 2,10 A 9,9 0 0 1 20,10 L 20,14 M 2,12 Q 2,10 4,10 L 5,10 Q 7,10 7,12 L 7,17 Q 7,19 5,19 L 4,19 Q 2,19 2,17 Z M 15,12 Q 15,10 17,10 L 18,10 Q 20,10 20,12 L 20,17 Q 20,19 18,19 L 17,19 Q 15,19 15,17 Z" Stroke="{DynamicResource Brush.DiscordIcon}" StrokeLineJoin="Round" StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                   </Canvas>
                 </Border>
-                <TextBlock Text="Discord" Foreground="{DynamicResource Brush.CardLabel}" Margin="10,0,0,1" FontWeight="SemiBold"/>
+                <Button Name="CardChannel" Height="29" Padding="7,0" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource Brush.CardLabel}" Margin="3,0,0,1" ToolTip="{DynamicResource Loc.ChooseClient}"/>
               </StackPanel>
               <Ellipse Name="DiscordLight" HorizontalAlignment="Right" VerticalAlignment="Center" Width="7" Height="7" Fill="{DynamicResource Brush.Idle}"/>
               <TextBlock Grid.Row="1" Name="DiscordState" Text="{DynamicResource Loc.CheckPending}" FontWeight="SemiBold" FontSize="18" Margin="0,6,0,0"/>
@@ -308,7 +308,7 @@
       </Grid>
 
       <Grid Grid.Row="1" Name="Diagnostics" Visibility="Collapsed" Margin="25,20,25,0">
-        <Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition Height="1.68*"/><RowDefinition Height="16"/><RowDefinition MinHeight="110"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="62"/><RowDefinition Height="Auto"/><RowDefinition Height="1.75*" MinHeight="190"/><RowDefinition Height="12"/><RowDefinition MinHeight="108"/></Grid.RowDefinitions>
         <StackPanel>
           <TextBlock Text="{DynamicResource Loc.Diagnostics}" FontWeight="SemiBold" FontSize="26"/>
           <TextBlock Text="{DynamicResource Loc.TestIntro}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
@@ -317,7 +317,20 @@
           <Button Name="ServerBtn" Content="{DynamicResource Loc.SwitchServer}" Visibility="Collapsed" Margin="0,0,10,0"/>
           <Button Name="TestBtn" Style="{StaticResource Primary}" Content="{DynamicResource Loc.RunTests}"/>
         </StackPanel>
-        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="18,4">
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Background="{DynamicResource Brush.WizardSurface}" BorderBrush="{DynamicResource Brush.WizardStroke}" Padding="18,12" Margin="0,0,0,12">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <DockPanel>
+                <TextBlock Name="AdviceTitle" Style="{StaticResource Title}" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+                <TextBlock Name="EnvironmentInfo" Style="{StaticResource Muted}" FontSize="12"/>
+              </DockPanel>
+              <TextBlock Name="AdviceDetail" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Brush.WizardDescription}" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Button Name="FixBtn" Grid.Column="1" Margin="16,0,0,0" Height="35"/>
+          </Grid>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource Panel}" Padding="18,4">
           <Grid>
             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
             <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Stroke}">
@@ -377,7 +390,7 @@
             </Border>
           </Grid>
         </Border>
-        <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="18,12,18,12">
+        <Border Grid.Row="4" Style="{StaticResource Panel}" Padding="18,9,18,9">
           <Grid>
             <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition/></Grid.RowDefinitions>
             <TextBlock Text="{DynamicResource Loc.Events}" Style="{StaticResource Title}"/>
@@ -394,6 +407,10 @@
       <Grid Grid.Row="1" Name="Options" Visibility="Collapsed" Margin="25,20,25,0">
         <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="1.22*"/><RowDefinition Height="15"/><RowDefinition MinHeight="174"/><RowDefinition Height="39"/></Grid.RowDefinitions>
         <TextBlock Text="{DynamicResource Loc.Settings}" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Top"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Button Name="OptionsChannel" ToolTip="{DynamicResource Loc.ChooseClient}" Margin="0,0,10,0"/>
+          <Button Name="UpdatesBtn" Content="{DynamicResource Loc.AppUpdates}"/>
+        </StackPanel>
         <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="21,5">
           <Grid>
             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -486,7 +503,7 @@
               <StackPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                   <Ellipse Name="WizardDot1" Fill="{DynamicResource Brush.WizardDot}" Width="8" Height="8" Margin="0,0,10,0"/>
-                  <TextBlock Text="Discord" Style="{StaticResource Title}"/>
+                  <Button Name="WizardChannel" Height="26" Padding="6,0" Margin="-6,-2,0,-2" FontSize="15" Background="Transparent" BorderBrush="Transparent" ToolTip="{DynamicResource Loc.ChooseClient}"/>
                 </StackPanel>
                 <TextBlock Name="WizardState1" Text="{DynamicResource Loc.Searching}" Foreground="{DynamicResource Brush.WizardState}" Margin="0,7,0,0"/>
                 <TextBlock Name="WizardNote1" Text="{DynamicResource Loc.CheckInstall}" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
@@ -511,6 +528,60 @@
             </StackPanel>
           </Grid>
         </Grid>
+      </Border>
+      <Border Name="ToolsPanel" Grid.Row="1" Grid.RowSpan="2" Background="{DynamicResource Brush.Canvas}" Visibility="Collapsed" Padding="22,10,22,18">
+        <Border Style="{StaticResource Panel}" Width="620" VerticalAlignment="Center" Padding="24,20">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,13">
+              <Button Name="PanelBack" DockPanel.Dock="Right" Height="32" Content="{DynamicResource Loc.GoBack}"/>
+              <TextBlock Name="PanelTitle" FontSize="22" FontWeight="SemiBold"/>
+            </DockPanel>
+            <StackPanel Name="ChannelPage">
+              <TextBlock Text="{DynamicResource Loc.ClientHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+              <Button Name="PickStable" Height="55" Margin="0,10,0,0">
+                <Grid Width="532">
+                  <TextBlock Text="Discord Stable" FontSize="15"/>
+                  <TextBlock Name="StateStable" HorizontalAlignment="Right" FontWeight="Normal"/>
+                </Grid>
+              </Button>
+              <Button Name="PickPTB" Height="55" Margin="0,10,0,0">
+                <Grid Width="532">
+                  <TextBlock Text="Discord PTB" FontSize="15"/>
+                  <TextBlock Name="StatePTB" HorizontalAlignment="Right" FontWeight="Normal"/>
+                </Grid>
+              </Button>
+              <Button Name="PickCanary" Height="55" Margin="0,10,0,0">
+                <Grid Width="532">
+                  <TextBlock Text="Discord Canary" FontSize="15"/>
+                  <TextBlock Name="StateCanary" HorizontalAlignment="Right" FontWeight="Normal"/>
+                </Grid>
+              </Button>
+            </StackPanel>
+            <StackPanel Name="UpdatePage">
+              <TextBlock Name="CurrentBuild" Style="{StaticResource Muted}"/>
+              <Border Style="{StaticResource Panel}" Background="{DynamicResource Brush.WizardSurface}" BorderBrush="{DynamicResource Brush.WizardStroke}" Padding="15,12" Margin="0,14,0,10">
+                <StackPanel>
+                  <TextBlock Name="UpdateMessage" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                  <TextBlock Text="{DynamicResource Loc.UpdateTrust}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                </StackPanel>
+              </Border>
+              <Grid Height="42">
+                <TextBlock Text="{DynamicResource Loc.CheckDaily}" FontWeight="SemiBold"/>
+                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" Name="DailySwitch" AutomationProperties.Name="{DynamicResource Loc.CheckDaily}"/>
+              </Grid>
+              <Grid Height="42">
+                <TextBlock Text="{DynamicResource Loc.AutoInstall}" FontWeight="SemiBold"/>
+                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" Name="InstallSwitch" AutomationProperties.Name="{DynamicResource Loc.AutoInstall}"/>
+              </Grid>
+              <TextBlock Text="{DynamicResource Loc.UpdateHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,16"/>
+              <StackPanel Orientation="Horizontal">
+                <Button Name="CheckBuild" Content="{DynamicResource Loc.CheckBuild}"/>
+                <Button Name="InstallBuild" Margin="10,0,0,0" Style="{StaticResource Primary}" Content="{DynamicResource Loc.InstallBuild}"/>
+                <Button Name="RestoreBuild" Margin="10,0,0,0" Content="{DynamicResource Loc.PreviousBuild}"/>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
       </Border>
       <Border Name="LanguageMenu" Visibility="Collapsed" Grid.RowSpan="3" Padding="6" Background="{DynamicResource Brush.Menu}"
               BorderBrush="{DynamicResource Brush.MenuStroke}" BorderThickness="1" CornerRadius="12" Panel.ZIndex="10"

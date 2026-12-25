@@ -4,18 +4,18 @@
 
 <p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README.uk.md">Українська</a> &nbsp;·&nbsp; <a href="README.ru.md">Русский</a></p>
 
-<p align="center"><strong>Discord voice calls via Happ</strong><br>
-VoxBridge tests UDP, installs the voice proxy and retries stalled launches.</p>
+<p align="center"><strong>Set up Discord voice calls through Happ</strong><br>
+Check UDP, diagnose connection issues and start Discord Stable, PTB or Canary.</p>
 
 <p align="center">
   <a href="https://github.com/Zzervyn/VoxBridge/releases/latest/download/VoxBridge.exe"><img src="docs/download-en.svg" alt="Download VoxBridge.exe" width="305"></a>
 </p>
 
 <p align="center">
-  Windows 10/11 · <a href="https://github.com/Zzervyn/VoxBridge/releases/latest">Release</a> · <a href="https://github.com/Zzervyn/VoxBridge/releases/latest/download/SHA256SUMS.txt">SHA‑256</a>
+  Portable for Windows 10/11 x64 &nbsp;·&nbsp; <a href="https://github.com/Zzervyn/VoxBridge/releases/latest">Release notes</a> &nbsp;·&nbsp; <a href="https://github.com/Zzervyn/VoxBridge/releases/latest/download/SHA256SUMS.txt">SHA‑256</a>
 </p>
 
-Keep **Happ** connected during calls. By default, VoxBridge closes once Discord is ready.
+Keep **Happ** connected during calls. VoxBridge can close as soon as Discord is ready.
 
 <p align="center">
   <img src="docs/en-overview.png" alt="VoxBridge overview with a verified UDP route, local latency and sample session statistics" width="100%">
@@ -23,20 +23,39 @@ Keep **Happ** connected during calls. By default, VoxBridge closes once Discord 
 
 ## Get started
 
-1. On **Windows x64** with .NET Framework 4.8 or later, install **Discord Stable x64** in its default user folder. Connect Happ to a server that supports UDP. Its local SOCKS5 proxy must accept connections without a password.
-2. Save [`VoxBridge.exe`](https://github.com/Zzervyn/VoxBridge/releases/latest/download/VoxBridge.exe). The portable EXE includes both proxy modules. It is unsigned, so [check its SHA-256](docs/DEVELOPMENT.md#verify-a-download) before running it as a regular user.
-3. Choose **Overview only** to inspect your connection. To set up voice, end your call and choose **Set up and start**. VoxBridge may clear caches and restart Discord. Complete any sign-in or server selection in Happ.
-4. Choose **Stay on overview** to cancel the eight-second countdown after startup. Reopen VoxBridge after a Discord update or whenever you want to test the connection.
+1. Install a **64-bit Discord client** in its default folder. Connect Happ to a server that supports UDP and provides a local SOCKS5 proxy without a password.
+2. Save [`VoxBridge.exe`](https://github.com/Zzervyn/VoxBridge/releases/latest/download/VoxBridge.exe) to a writable folder. Both proxy modules are included. Run it as a regular user with .NET Framework 4.8 or later.
+3. Pick **Stable**, **PTB** or **Canary** on the Discord card. Choose **Overview only** to inspect your setup. For voice setup, end your call and choose **Set up and start**. VoxBridge may clear the client cache and restart Discord.
 
-The globe switches languages and the sun or moon switches between dark and [light themes](docs/light.png). Both choices are saved. The first launch uses the dark theme and your Windows language, with English as the fallback.
+The EXE is unsigned. [Verify its SHA-256](docs/DEVELOPMENT.md#verify-a-download) before running it. **Upgrading from 1.3.0?** Keep a copy of the old EXE, close VoxBridge and replace the file manually.
 
-## Diagnostics and startup
-
-| Network tests | Startup settings |
+| First launch | Startup settings |
 | :---: | :---: |
-| ![Diagnostics showing successful DNS, TLS and UDP tests](docs/en-tests.png) | ![Settings for startup, recovery and proxy removal](docs/en-settings.png) |
+| ![Choose the client and startup options](docs/en-welcome.png) | ![Startup recovery, cache and Discord modules](docs/en-settings.png) |
 
-Select **Test network** on the overview. The graph shows the local SOCKS5 response time. The session counters include successful checks, TCP connections to Happ and open IPv4 UDP sockets. An open socket alone cannot confirm a call.
+The globe changes the language. The sun and moon switch themes. VoxBridge remembers both choices. Select **Stay on overview** to cancel the eight-second countdown after startup.
+
+## Diagnose a connection
+
+| Working connection | Possible routing conflict |
+| :---: | :---: |
+| ![Successful DNS, TLS and UDP tests](docs/en-tests.png) | ![RouteShift detected alongside a failed TLS test](docs/en-route-conflict.png) |
+
+Select **Overview → Test network**. If the Happ port is busy, VoxBridge can find and test a free port when it is safe to do so. If TLS fails while another proxy or VPN is active, Diagnostics offers a shortcut to the relevant Windows settings.
+
+VoxBridge checks for [RouteShift](https://github.com/Zzervyn/RouteShift), other system proxies and active VPN adapters. They can coexist with Happ. VoxBridge leaves them running. The graph shows the local SOCKS5 response time. An open UDP socket alone cannot confirm a call.
+
+## Choose a client and manage updates
+
+| Discord clients | VoxBridge updates |
+| :---: | :---: |
+| ![Discord clients](docs/en-channels.png) | ![VoxBridge updates](docs/en-updates.png) |
+
+Choose an installed client on the Discord card, in the wizard or in Settings. Each channel has separate startup preferences, cache and backups. Only the selected channel is restarted. Happ is shared. Reopen VoxBridge after a client update.
+
+In **Settings → VoxBridge updates**, check GitHub manually or leave the daily startup check on. Automatic installation is optional. The EXE is unsigned. VoxBridge checks its version and SHA-256 against the GitHub release and `SHA256SUMS.txt`, then tests startup. The next launch uses the new version. **Roll back** restores the previous EXE saved by the built-in updater and disables automatic installation.
+
+## Troubleshooting
 
 | Issue | What to do |
 | --- | --- |
@@ -72,11 +91,11 @@ The bundled [discord-voice-proxy v0.2.1](https://github.com/runetfreedom/discord
 - **Happ.** A port conflict can trigger a local SOCKS5 port change in a supported, idle Happ 4.8 configuration. Subscriptions, server selection, authentication, TUN and system proxy settings stay intact. Other configurations may require a manual fix.
 - **Startup.** VoxBridge runs on demand, without a Windows startup entry or background service. Use `VoxBridge.exe --monitor` to skip automatic startup once. Settings control launch, recovery and automatic closing separately.
 
-## Update or remove
+## Remove the proxy or uninstall
 
-Close VoxBridge and replace the EXE to update. Keep the previous EXE for rollback. Preferences and user-protected backups are in `%LOCALAPPDATA%\VoxBridge`.
+**Settings → Undo last change** restores the last file set for the selected Discord version. To uninstall, choose **Disable proxy** in each configured client. Then close VoxBridge and delete the EXE.
 
-**Settings → Undo last change** restores the last file set for the active Discord version. To uninstall, choose **Disable proxy** to remove recognized modules and disable automatic launch, then close VoxBridge and delete the EXE. Restore a previous Happ port in Happ using the value in `happ-port.backup`. Happ's own system proxy or TUN can remain active.
+Settings and backups live in `%LOCALAPPDATA%\VoxBridge`. If needed, restore the previous port in Happ using `happ-port.backup`. Happ’s own system proxy or TUN can remain active.
 
 [Build and tests](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md) · [Third-party sources](docs/DEVELOPMENT.md#licensing-and-dependency-provenance) · [GNU GPL v3](LICENSE)
 

@@ -10,7 +10,7 @@ $sha=@{
 }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $options=@('/nologo','/platform:x64','/optimize+','/warn:4','/warnaserror+','/codepage:65001','/utf8output','/langversion:5',
-    '/r:System.dll','/r:System.Core.dll','/r:System.Security.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
+    '/r:System.Runtime.Serialization.dll','/r:System.Xml.dll','/r:System.dll','/r:System.Core.dll','/r:System.Security.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
     '/r:System.Xaml.dll',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll")
 foreach($language in 'en','ru','uk') {
     $options+="/res:Languages\$language.txt,Lang.$language"
@@ -21,12 +21,12 @@ foreach($name in $sha.Keys | Sort-Object) {
     $options+="/res:$file,Payload.$name"
 }
 if($Test -or $Core){
-    $options+=@('/target:exe','/main:VoxBridge.Checks',"/out:$OutDir\Checks.exe",'Tests\Checks.cs','Tests\Cases.cs')
+    $options+=@('/target:exe','/main:VoxBridge.Checks',"/out:$OutDir\Checks.exe",'Tests\Checks.cs','Tests\Cases.cs','Tests\Features.cs','Tests\Updates.cs')
 } else {
     $options+=@('/target:winexe','/main:VoxBridge.Program',"/out:$OutDir\VoxBridge.exe",'/win32manifest:app.manifest','/win32icon:VoxBridge.ico')
 }
 if($Core){
-    $options+=@('Source\AssemblyInfo.cs','Source\Language.cs','Source\Clients.cs','Source\Network.cs','Source\Logic.cs','Source\Setup.cs','Source\Cache.cs','Source\Health.cs','Source\Happ.cs')
+    $options+=@('Source\AssemblyInfo.cs','Source\Language.cs','Source\Clients.cs','Source\Network.cs','Source\Logic.cs','Source\Setup.cs','Source\Cache.cs','Source\Health.cs','Source\Happ.cs','Source\Channels.cs','Source\Diagnosis.cs','Source\Updates.cs')
 } else {
     $options+=@('/res:Source\Main.xaml,Layout.xaml','/res:VoxBridge.ico,VoxBridge.ico','Source\*.cs','/define:WITH_UI')
     if($Test){$options+=@('Tests\Preview.cs','Tests\Flow.cs','Tests\Interruptions.cs','Tests\Release.cs')}

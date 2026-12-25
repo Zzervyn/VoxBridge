@@ -22,7 +22,7 @@ namespace VoxBridge
         }
     }
 
-    // Only named Chromium/Electron caches belonging to Discord Stable. Never walk profile databases.
+    // Only named Chromium/Electron caches belonging to the selected client. Never walk profile databases.
     internal static class Cache
     {
         static readonly string[] Names={
@@ -114,12 +114,13 @@ namespace VoxBridge
             catch(Exception e){if(!FsError(e))throw;result.Skipped++;}
         }
 
-        internal static CleanResult Clear()
+        internal static CleanResult Clear(DiscordChannel channel)
         {
             var result=new CleanResult();
-            if(Clients.DiscordBusy()) {result.Interrupted=true;return result;}
-            ClearRoot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"discord"),result,Clients.DiscordBusy);
-            ClearRoot(Clients.Root,result,Clients.DiscordBusy);
+            Func<bool> busy=()=>Clients.DiscordBusy(channel);
+            if(busy()) {result.Interrupted=true;return result;}
+            ClearRoot(channel.Profile,result,busy);
+            ClearRoot(channel.Root,result,busy);
             return result;
         }
     }

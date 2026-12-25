@@ -53,6 +53,8 @@ namespace VoxBridge
 
         void Paint()
         {
+            PaintTools();
+            PaintAdvice();
             bool has=view!=null,ready=has && view.Ready;
             Stage stage=has?Status(view):Stage.Waiting;
             bool failed=!String.IsNullOrEmpty(error);
@@ -225,8 +227,13 @@ namespace VoxBridge
         }
         internal string ReportText()
         {
-            var b=new StringBuilder("VoxBridge 1.3.0  ·  "+DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss")+"\r\n");
-            if(view!=null) b.AppendLine("Discord "+view.Version+"  ·  "+Summary(Status(view)));
+            var b=new StringBuilder("VoxBridge 1.4.0  ·  "+DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss")+"\r\n");
+            if(view!=null)
+            {
+                b.AppendLine("Discord "+channel.Label+" "+view.Version+"  ·  "+Summary(Status(view)));
+                b.AppendLine(Text("EnvironmentInfo").Text);
+                b.AppendLine(Text("AdviceTitle").Text+"  ·  "+Text("AdviceDetail").Text);
+            }
             foreach(string k in new[]{"HappState","HappNote","ProxyState","DiscordState","Latency","Checks","Mean","TcpCount","UdpCount"})
             {
                 string name=k=="TcpCount"?L.Key("TcpHapp"):k=="UdpCount"?L.Key("DiscordSockets"):k=="Mean"?L.Key("Mean"):

@@ -77,6 +77,7 @@ namespace VoxBridge
             Set("Session",L.Key("Session")+History.Duration(DateTime.Now-history.Since));
             Set("ToastText",toastMessage);
             if(started || view!=null || error.Length>0) Paint();
+            else PaintTools();
         }
 
         Window CreateDialog(string title,string body)

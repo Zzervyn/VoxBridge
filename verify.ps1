@@ -26,7 +26,14 @@ try {
         Write-Host "$Arguments - $summary"
     }
 
-    Invoke-VoxChecks -Arguments @('--package')
+    # The disposable old image lets the test replace an EXE and launch the actual new build.
+    $fixture=New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot ('bin\fixture-'+[IO.Path]::GetRandomFileName()))
+    $stub=Join-Path $fixture.FullName 'Previous.cs'
+    $old=Join-Path $fixture.FullName 'VoxBridge.exe'
+    [IO.File]::WriteAllText($stub,'[assembly:System.Reflection.AssemblyVersion("1.3.9.0")] class Previous { static void Main(){} }')
+    & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 "/out:$old" $stub
+    if($LASTEXITCODE -ne 0){throw 'Update fixture build failed'}
+    Invoke-VoxChecks -Arguments @('--package',"--upgrade=$old")
     foreach($code in 'ru','uk','en') {
         Invoke-VoxChecks -Arguments @('--flows',"--lang=$code")
         Invoke-VoxChecks -Arguments @('--interruptions',"--lang=$code")

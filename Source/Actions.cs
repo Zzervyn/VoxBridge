@@ -8,7 +8,7 @@ namespace VoxBridge
 {
     internal sealed partial class Interface
     {
-        enum Job { Refresh, Recheck, Start, Restart, OpenHapp, Test, Remove, Undo, Clean }
+        enum Job { Refresh, Recheck, Prepare, Start, Restart, OpenHapp, Test, Remove, Undo, Clean }
 
         Stage Status(Snapshot s)
         {
@@ -59,7 +59,7 @@ namespace VoxBridge
         {
             int prior=hint;
             var n=await Task.Run(()=>{
-                var state=Clients.Capture(prior);
+                var state=Clients.Capture(prior,channel);
                 // Exclude the first CLR network initialization from the local response chart.
                 if(prior==0 && state.Test.Ready) state.Test=Socks.Check(state.Test.Port,700);
                 return state;
@@ -149,7 +149,7 @@ namespace VoxBridge
             if(RestartPending)
             {
                 if(!CanContinueRestart(state) || (deferred.KeepFiles && !state.Matches) ||
-                    await Task.Run(()=>LaunchHealth.IsUpdating()))
+                    await Task.Run(()=>LaunchHealth.IsUpdating(channel)))
                 {
                     CancelRestart(L.Key("ResumeCancelled"));
                     return state;
@@ -171,7 +171,7 @@ namespace VoxBridge
             }
             if(stage==Stage.Restart && restart)
             {
-                if(await Task.Run(()=>LaunchHealth.IsUpdating()))
+                if(await Task.Run(()=>LaunchHealth.IsUpdating(channel)))
                 {
                     startupProblem=L.Key("Updating");
                     return state;
@@ -217,7 +217,7 @@ namespace VoxBridge
             Progress(L.Key("Clearing"));
             try
             {
-                var cleared=await Task.Run(()=>Cache.Clear());
+                var cleared=await Task.Run(()=>Cache.Clear(channel));
                 Log(cleared.Summary);
                 if(cleared.Interrupted || cleared.Skipped>0) Toast(cleared.Summary);
             }
@@ -235,7 +235,7 @@ namespace VoxBridge
             ClearFollow();
             report=null;
             waiting=false;
-            if(await Task.Run(()=>LaunchHealth.IsUpdating()))
+            if(await Task.Run(()=>LaunchHealth.IsUpdating(channel)))
                 throw new UserError(L.Key("UpdateRetry"));
             writing=true;
             await Task.Run(()=>Trusted.Require(state.Discord,false));
@@ -284,12 +284,12 @@ namespace VoxBridge
 
         async void Run(Job action)
         {
-            if(!live || closing || busy) return;
+            if(!live || closing || busy || panelOpen || installing) return;
             if(monitoring)
             {
                 if(action==Job.Refresh) return;
                 while(monitoring && !closing) await Task.Delay(100);
-                if(busy || closing) return;
+                if(busy || closing || panelOpen || installing) return;
             }
             bool passive=action==Job.Refresh;
             if(!passive) CancelExit();
@@ -334,6 +334,11 @@ namespace VoxBridge
                     }
                     switch(action)
                     {
+                        case Job.Prepare:
+                            state=await PrepareHapp(state);
+                            waiting=false;
+                            if(state.Test.Ready) state=await TestProfile(state,false);
+                            break;
                         case Job.Start:
                         case Job.Restart:
                             state=await StartPair(state,action==Job.Restart);
