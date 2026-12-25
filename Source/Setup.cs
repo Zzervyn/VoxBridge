@@ -32,6 +32,13 @@ namespace VoxBridge
             return a==b || (a!=null && b!=null && a.SequenceEqual(b));
         }
 
+        internal static bool SameFiles(Layout first,Layout second)
+        {
+            if(first==null || second==null || !first.Known || !second.Known) return false;
+            for(int i=0;i<Names.Length;i++) if(!Equal(first.Data[i],second.Data[i])) return false;
+            return true;
+        }
+
         internal static byte[] Load(string folder,int i)
         {
             string path=Path.Combine(folder,Names[i]);
@@ -108,6 +115,11 @@ namespace VoxBridge
             }
             return state;
         }
+    }
+
+    internal sealed class PortChangedException : IOException
+    {
+        internal PortChangedException():base(L.Key("RetryPort")) {}
     }
 
     internal static class Backup
@@ -252,7 +264,7 @@ namespace VoxBridge
             }
             if(port>0)
             {
-                if(!now.Test.Ready || now.Test.Port!=port) throw new UserError(L.Key("RetryPort"));
+                if(!now.Test.Ready || now.Test.Port!=port) throw new PortChangedException();
                 Trusted.Require(now.Happ,true);
             }
             if(!now.Files.Known) throw new UserError(now.Files.Problem);

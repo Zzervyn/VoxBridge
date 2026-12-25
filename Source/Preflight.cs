@@ -20,7 +20,7 @@ namespace VoxBridge
         // A new profile can reuse the previous port. Require two stable observations before resuming.
         internal bool ProfileChanged(Snapshot state)
         {
-            if(lastRoute.Length==0) return false;
+            if(lastRoute.Length==0 && !RestartPending) return false;
             if(!state.Test.Ready)
             {
                 probeAfterDisconnect=true;candidateRoute="";stableSamples=0;

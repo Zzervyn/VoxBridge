@@ -29,7 +29,7 @@ namespace VoxBridge
         internal static bool CanScheduleRestart(Snapshot s)
         {
             return Next(s,false)==Stage.Restart && s.UdpSockets==0 && !s.Matches &&
-                !s.OtherVersion && !s.UnknownProcess && s.Inspected;
+                !s.OtherVersion && !s.UnknownProcess && !s.UpdateWindow && s.Inspected;
         }
 
         internal static Stage Next(Snapshot s,bool pending)

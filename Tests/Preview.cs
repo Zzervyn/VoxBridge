@@ -61,6 +61,9 @@ namespace VoxBridge
             ui.Accept(s);save("ready-layout");
             s.Test=new Probe();s.Loaded=false;s.HappOpen=false;
             ui.Accept(s);save("disconnected");
+            ui.ShowWaiting(s);save("reconnect");
+            ui.Click("MainAction");
+            s.Processes=5;
             s.Test=new Probe{Socks=true,Udp=true,Port=22080,Ms=1};
             ui.Accept(s);save("restart");
             Assert(!ui.ReportText().Contains(Clients.Local),"Report redaction");
@@ -132,6 +135,15 @@ namespace VoxBridge
                     Get<CheckBox>("WizardRepair").IsChecked==repair,"Language switch preserves state "+code);
             }
             ShowWizard(false);
+        }
+        internal void ShowWaiting(Snapshot state)
+        {
+            stopped=new Snapshot{Discord=state.Discord,Files=state.Files,Processes=5};
+            state.Processes=0;
+            Accept(DeferRestart(state));
+            Paint();
+            Checks.Verify(Text("ActionLabel").Text==L.Text("CancelRestart") && Btn("MainAction").IsEnabled,
+                "Pending restart offers cancellation");
         }
         internal void RefreshPreview(){Paint();DrawPlot();}
         internal void ShowWizard(bool show){onboarding=show;Active("Welcome",show);Active("Tabs",!show);Paint();}

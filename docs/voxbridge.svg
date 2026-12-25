@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="246" viewBox="0 0 1200 246" role="img" aria-labelledby="title">
+  <title id="title">VoxBridge · Discord • UDP • Happ</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1=".1" x2="1" y2=".75">
+      <stop stop-color="#10121f"/>
+      <stop offset=".47" stop-color="#1b1e3a"/>
+      <stop offset=".86" stop-color="#392b78"/>
+      <stop offset="1" stop-color="#2a3064"/>
+    </linearGradient>
+    <linearGradient id="logo" x1=".15" y1="0" x2=".8" y2="1">
+      <stop stop-color="#b197ff"/>
+      <stop offset="1" stop-color="#6344ed"/>
+    </linearGradient>
+    <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="735" x2="1045">
+      <stop stop-color="#b29aff"/>
+      <stop offset=".44" stop-color="#efdeff"/>
+      <stop offset=".72" stop-color="#94dffe"/>
+      <stop offset="1" stop-color="#83f5cf"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#a684ff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#8364ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#d5cdff" opacity=".23"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".32" stop-color="white"/>
+    </linearGradient>
+    <mask id="dots"><rect x="464" width="736" height="246" fill="url(#fade)"/></mask>
+    <clipPath id="frame"><rect width="1200" height="246" rx="26"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)" font-family="Segoe UI, Inter, Arial, sans-serif">
+    <rect width="1200" height="246" fill="url(#sky)"/>
+    <rect width="1200" height="246" fill="url(#grid)" mask="url(#dots)"/>
+    <ellipse cx="898" cy="105" rx="307" ry="180" fill="url(#glow)"/>
+
+    <g transform="translate(56 59) scale(2)">
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#logo)"/>
+      <path d="M12 33H19L25 18 34 46 41 25 45 33H52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="213" y="133" font-size="82" font-weight="700" letter-spacing="-3" fill="#faf9ff">Vox<tspan fill="#bfacff">Bridge</tspan></text>
+    <g fill="#c7cce7" font-size="20" font-weight="600" letter-spacing="2.8">
+      <text x="219" y="178">WINDOWS x64</text>
+      <circle cx="422" cy="171" r="3" fill="#87f1d3"/>
+      <text x="446" y="178">.NET 4.8</text>
+    </g>
+
+    <g fill="none" stroke="url(#signal)" stroke-linecap="round">
+      <path d="M736 103H755M1031 103H1048" stroke-width="2" opacity=".5"/>
+      <path d="M730 103C802 103 790 32 844 103S902 9 951 103 1000 103 1050 103" stroke-width="2" opacity=".25"/>
+      <path d="M730 103C795 103 807 178 854 103S918 199 962 103 1015 103 1050 103" stroke-width="2" opacity=".28"/>
+      <path d="M753 103h8m12 -6v12m12 -17v22m12 -30v38m12 -47v56m12 -40v24m12 -31v38m12 -55v72m12 -89v106m12 -82v58m12 -41v24m12 -29v34m12 -59v84m12 -97v110m12 -86v62m12 -45v28m12 -35v42m12 -52v62m12 -50v38m12 -29v20m12 -25v30m12 -21v12m12 -6h8" stroke-width="6.5"/>
+    </g>
+
+    <g stroke-width="2">
+      <circle cx="688" cy="103" r="64" fill="#8b78ff" fill-opacity=".09" stroke="#ac9bff" stroke-opacity=".22"/>
+      <circle cx="688" cy="103" r="48" fill="#29254e" stroke="#ad9aff"/>
+      <circle cx="1096" cy="103" r="64" fill="#76f4d7" fill-opacity=".07" stroke="#8cf6df" stroke-opacity=".21"/>
+      <circle cx="1096" cy="103" r="48" fill="#163341" stroke="#84e9d4"/>
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round" stroke-width="5" fill="none">
+      <path d="M666 115V102a22 22 0 0 1 44 0V115M666 107q0 -5 5 -5h3q5 0 5 5V119q0 5 -5 5h-3q-5 0 -5 -5ZM697 107q0 -5 5 -5h3q5 0 5 5V119q0 5 -5 5h-3q-5 0 -5 -5Z" stroke="#d4caff"/>
+      <path d="M1075 82V124M1117 82V124M1075 103H1085L1093 93 1101 113 1109 103H1117" stroke="#96f5db"/>
+    </g>
+    <g font-size="26" font-weight="600" text-anchor="middle">
+      <text x="688" y="205" fill="#d9d2ff">Discord</text>
+      <text x="1096" y="205" fill="#a2fae2">Happ</text>
+    </g>
+  </g>
+</svg>

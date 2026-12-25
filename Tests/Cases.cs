@@ -60,6 +60,13 @@ namespace VoxBridge
                 L.Save(longPath,"ru");
                 L.Save(longPath,"en");
                 Assert(L.Read(longPath,"uk")=="en","Atomic preference replacement near the Windows path limit");
+                var happ=Sample(scratch,@"Проксі, desktop\Happ.exe");
+                Assert(Clients.RegisteredHapp("\""+happ+"\",0")==happ && Clients.RegisteredHapp(happ)==happ,
+                    "Happ installation paths with Unicode, spaces and commas");
+                Assert(Clients.RegisteredHapp("\""+happ+"\" \"%1\"")==happ,
+                    "Extract the registered executable without arguments");
+                Assert(Clients.RegisteredHapp(happ+".old")==null && Clients.RegisteredHapp("Happ.exe")==null &&
+                    Clients.RegisteredHapp("\""+happ)==null,"Reject an ambiguous or incomplete registration");
                 var known=Layout.Preferred(10808);
                 var alt=Layout.Preferred(20000);
                 string exe=Sample(scratch,@"app-1.0.100\Discord.exe");
@@ -70,6 +77,8 @@ namespace VoxBridge
                 var choice=Sample(scratch,@"install-state\app.toml");
                 File.WriteAllText(choice,"next = \"1.0.97\"");
                 Assert(Clients.Latest(scratch).EndsWith(@"app-1.0.97\Discord.exe"),"Active slot wins over staging directory");
+                File.WriteAllText(choice,"next = '1.0.97'  # active slot");
+                Assert(Clients.Latest(scratch).EndsWith(@"app-1.0.97\Discord.exe"),"Quoted TOML slot with trailing comment");
                 File.WriteAllText(choice,"next = \"1.1.91\"");
                 Assert(Clients.Latest(scratch)==exe,"Fallback when selected update is incomplete");
                 string root=Path.GetDirectoryName(exe);
@@ -218,6 +227,13 @@ namespace VoxBridge
         {
             var s=new Snapshot{Happ="Happ",Options=new HappOptions{Known=true, Socks=10808,Http=10809}};
             var a=s.Options;
+            var textPorts=new HappOptions();
+            textPorts.ReadPorts("20999","20999");textPorts.SystemProxy=true;
+            Assert(textPorts.Socks==20999 && textPorts.BrokenPort && !textPorts.CanRepair(s),
+                "Recognize text ports for diagnostics without rewriting them as DWORD");
+            var unsupported=new HappOptions();
+            unsupported.ReadPorts(0,new byte[]{1,2});
+            Assert(!unsupported.CanRepair(s),"Do not edit unrecognized registry formats");
             Assert(!a.BrokenPort && !a.CanRepair(s),"Do not touch a normal Happ configuration");
             a.Bind(new List<Connections.Row>{new Connections.Row{Pid=11,Port=10808,Local=true,State=2}},new HashSet<int>{31},0);
             Assert(a.Occupied && a.CanRepair(s),"Local port conflict with an unrelated process");
@@ -267,6 +283,9 @@ namespace VoxBridge
             Assert(!Plan.CanScheduleRestart(s),"No automatic restart if the process cannot be inspected");
             s.Inspected=true;
             Assert(Plan.CanScheduleRestart(s),"Idle automatic restart");
+            s.UpdateWindow=true;
+            Assert(!Plan.CanScheduleRestart(s),"No automatic module change during Discord update check");
+            s.UpdateWindow=false;
             s.UdpSockets=1;
             Assert(!Plan.CanScheduleRestart(s),"No automated interruption of a potential call");
             s.UdpSockets=0;
@@ -275,6 +294,7 @@ namespace VoxBridge
             Assert(Plan.Next(s,true)==Stage.Conflict,"Pending rollback takes priority");
             s.OtherVersion=true;
             Assert(Plan.Next(s,false)==Stage.Restart,"Detect parallel versions");
+            Assert(!LaunchHealth.MayRetry(s,Health.Slow,0,true),"Do not stop overlapping Discord versions");
             s.OtherVersion=false; s.Processes=0;s.Loaded=false;
             Assert(Plan.Next(s,false)==Stage.Start,"Installed and closed");
             Assert(LaunchHealth.Assess(s,11,false,false)==Health.Starting && LaunchHealth.Assess(s,12,false,false)==Health.Exited,"No process threshold");

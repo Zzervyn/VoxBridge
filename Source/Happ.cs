@@ -17,6 +17,7 @@ namespace VoxBridge
         internal const string Name="Socks5Port";
         internal int Socks=10808, Http=10809;
         internal bool Known, Lan, Tun, SystemProxy, HttpOn, Occupied, CoreRunning, HasListeners, PortStored;
+        bool readOnlyPorts;
         internal int Owner;
         internal string Marker="";
         internal string Mode { get {return !Known?L.Key("LocalProxy"):Tun?SystemProxy?L.Key("TunProxy"):"TUN":SystemProxy?L.Key("Proxy"):L.Key("LocalProxy");} }
@@ -27,7 +28,7 @@ namespace VoxBridge
         }
         internal bool CanRepair(Snapshot s)
         {
-            return BrokenPort && !s.Test.Socks && !s.Test.AuthRequired && !CoreRunning && !HasListeners &&
+            return BrokenPort && !readOnlyPorts && !s.Test.Socks && !s.Test.AuthRequired && !CoreRunning && !HasListeners &&
                 !Tun && !Lan && s.UdpSockets==0 && !s.UnknownProcess && s.Happ!=null;
         }
         internal string Info(Probe p)
@@ -45,6 +46,23 @@ namespace VoxBridge
             if(k==null) return false;
             string v=Convert.ToString(k.GetValue(name,""));
             return v=="1" || String.Equals(v,"true",StringComparison.OrdinalIgnoreCase);
+        }
+        static bool ParsePort(object value,int fallback,out int port)
+        {
+            port=fallback;
+            if(value==null) return true;
+            if(value is int){port=(int)value;return true;}
+            return value is string && Int32.TryParse(((string)value).Trim(),
+                System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out port);
+        }
+
+        internal void ReadPorts(object socks,object http)
+        {
+            // Different Happ versions use different registry types. Only edit known DWORD settings.
+            readOnlyPorts=(socks!=null && !(socks is int)) || (http!=null && !(http is int));
+            int local,web;
+            if(!ParsePort(socks,10808,out local) || !ParsePort(http,10809,out web)) return;
+            Socks=local;Http=web;Known=true;PortStored=socks!=null;
         }
         internal static HappOptions Read()
         {
@@ -67,14 +85,7 @@ namespace VoxBridge
                     using(var k=root.OpenSubKey("allowConnectionFromLAN"))
                     {
                         if(k==null) return a;
-                        object val=k.GetValue(Name);
-                        // Different Happ versions can use a different preferences format.
-                        if(val!=null && !(val is int)) return a;
-                        a.PortStored=val!=null;
-                        if(a.PortStored) a.Socks=(int)val;
-                        object http=k.GetValue("HTTPPort");
-                        if(http is int) a.Http=(int)http;
-                        a.Known=true;
+                        a.ReadPorts(k.GetValue(Name),k.GetValue("HTTPPort"));
                     }
                 }
             }

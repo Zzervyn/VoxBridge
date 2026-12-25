@@ -96,18 +96,27 @@ namespace VoxBridge
                 label=L.Key("AttentionBadge"); color=Orange; info=startupProblem;
                 action=L.Key("RetryStartup");
             }
+            if(RestartPending && !busy)
+            {
+                if(!Blocked)
+                {
+                    Set("Heading",L.Key("WaitHapp"));
+                    label=L.Key("WaitingBadge");info=L.Key("ResumePending");color=Orange;
+                }
+                action=L.Key("CancelRestart");
+            }
             Dot("Signal",color); Tint("Badge",color); Set("Badge",label);
             Set("Subheading",info); Text("Subheading").ToolTip=L.Render(info);
             Set("ActionLabel",action);
-            Set("Footer",busy?busyText:failed?error:waiting && !ready?L.Key("WaitingConnection"):L.Key("LocalInterval"));
+            Set("Footer",busy?busyText:failed?error:(waiting || RestartPending) && !ready?L.Key("WaitingConnection"):L.Key("LocalInterval"));
             Text("Footer").ToolTip=Text("Footer").Text;
             Dot("FooterLight",color);
             Btn("MainAction").IsEnabled=!busy || countdown || launching;
-            Btn("TestBtn").IsEnabled=!busy;
+            Btn("TestBtn").IsEnabled=!busy && (!RestartPending || Blocked);
             Btn("TestBtn").Content=L.Render(checking?L.Key("Testing"):L.Key("RunTests"));
             Active("ServerBtn",OfferServer && !busy);
-            Set("HappAction",OfferServer?L.Key("Retry"):stage==Stage.NoUdp?L.Key("SwitchServer"):L.Key("OpenHapp"));
-            Active("ExternalIcon",!OfferServer);
+            Set("HappAction",OfferServer?(RestartPending?L.Key("SwitchServer"):L.Key("Retry")):stage==Stage.NoUdp?L.Key("SwitchServer"):L.Key("OpenHapp"));
+            Active("ExternalIcon",!OfferServer || RestartPending);
             Btn("HappBtn").IsEnabled=!busy && has && view.Happ!=null;
             Btn("UndoBtn").IsEnabled=!busy && has && live && Backup.Available(view.Discord);
             Btn("CleanBtn").IsEnabled=!busy && has && view.Discord!=null && !view.UnknownProcess && view.Files.Known;
@@ -216,7 +225,7 @@ namespace VoxBridge
         }
         internal string ReportText()
         {
-            var b=new StringBuilder("VoxBridge 1.2  ·  "+DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss")+"\r\n");
+            var b=new StringBuilder("VoxBridge 1.3.0  ·  "+DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss")+"\r\n");
             if(view!=null) b.AppendLine("Discord "+view.Version+"  ·  "+Summary(Status(view)));
             foreach(string k in new[]{"HappState","HappNote","ProxyState","DiscordState","Latency","Checks","Mean","TcpCount","UdpCount"})
             {

@@ -36,7 +36,8 @@ namespace VoxBridge
             public static void OpenHapp(string file,bool connect){calls.Add("Happ");online=true;}
             public static void CloseIdleHapp(Snapshot state) {throw new Exception("Unexpected Happ shutdown");}
             public static bool DiscordBusy(){return running;}
-            public static void StopForRestart(string expected){calls.Add("stop");running=false;simulated=Health.Ready;}
+            public static void StopForRestart(string expected){calls.Add("stop");running=false;simulated=Health.Ready;
+                if(dropAfterStop) online=false;}
             public static void OpenDiscord(string file,int alternative,int proxy)
             {
                 calls.Add("start"+alternative);
@@ -65,10 +66,17 @@ namespace VoxBridge
         static class Backup
         {
             public static bool Available(string exe){return true;}
-            public static bool Pending(string exe){return false;}
+            public static bool Pending(string exe){return pendingChange;}
             public static bool Change(Snapshot s,int newPort,bool restore)
             {
                 if(running) throw new Exception("Changing files of a running app");
+                if(dropOnCommit){online=false;throw new PortChangedException();}
+                if(failWrite)
+                {
+                    if(leavePending) pendingChange=true;
+                    throw new IOException("Fixture write failure");
+                }
+                if(dropAfterWrite) online=false;
                 calls.Add(restore?"undo":newPort==0?"remove":"install");
                 installed=restore?Layout.Preferred(port):newPort>0?Layout.Preferred(newPort):new Layout();return true;
             }
@@ -93,7 +101,11 @@ namespace VoxBridge
         {
             public bool Auto=true,Done,Repair=true,ExitAfterStart=true;
             public static Preferences Load(){return new Preferences();}
-            public void Save(){}
+            public void Save()
+            {
+                if(failPrefs) throw new IOException("Fixture settings failure");
+                savedAuto=Auto;
+            }
         }
         static class Socks
         {
@@ -177,13 +189,17 @@ namespace VoxBridge
             state=await StartPair(Clients.Capture(0),false);Expected("");
             Window.Close();
         }
-        internal static void RunFlows()
+        internal static void RunFlows(bool interruptions)
         {
-            var app=new Application();
+            var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var ui=new Interface(true);
             Exception failure=null;
             app.Dispatcher.BeginInvoke(new Action(async delegate {
-                try {await ui.Scenarios();}
+                try
+                {
+                    if(interruptions) await ui.Interruptions();
+                    else await ui.Scenarios();
+                }
                 catch(Exception e){failure=e;}
                 finally {app.Shutdown();}
             }));

@@ -29,7 +29,7 @@ if($Core){
     $options+=@('Source\AssemblyInfo.cs','Source\Language.cs','Source\Clients.cs','Source\Network.cs','Source\Logic.cs','Source\Setup.cs','Source\Cache.cs','Source\Health.cs','Source\Happ.cs')
 } else {
     $options+=@('/res:Source\Main.xaml,Layout.xaml','/res:VoxBridge.ico,VoxBridge.ico','Source\*.cs','/define:WITH_UI')
-    if($Test){$options+=@('Tests\Preview.cs','Tests\Flow.cs','Tests\Release.cs')}
+    if($Test){$options+=@('Tests\Preview.cs','Tests\Flow.cs','Tests\Interruptions.cs','Tests\Release.cs')}
 }
 & $compiler @options
 if($LASTEXITCODE -ne 0){throw 'Compilation failed'}

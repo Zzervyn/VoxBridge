@@ -128,6 +128,25 @@ namespace VoxBridge
             return null;
         }
 
+        internal static string RegisteredHapp(string value)
+        {
+            if(String.IsNullOrWhiteSpace(value)) return null;
+            string entry=value.Trim();
+            // The executable path itself may contain spaces and commas. Never reuse arguments.
+            if(entry[0]=='"')
+            {
+                int end=entry.IndexOf('"',1);
+                if(end<2 || (end+1<entry.Length && entry[end+1]!=',' && !Char.IsWhiteSpace(entry[end+1])))
+                    return null;
+                return GoodPath(entry.Substring(1,end-1));
+            }
+            int i=entry.IndexOf("Happ.exe",Ignore);
+            if(i<0) return null;
+            int length=i+8;
+            if(length<entry.Length && entry[length]!=',' && !Char.IsWhiteSpace(entry[length])) return null;
+            return GoodPath(entry.Substring(0,length));
+        }
+
         static string DiscoverHapp()
         {
             string found=GoodPath(recentHapp);
@@ -135,13 +154,23 @@ namespace VoxBridge
             try
             {
                 string cmd=Registry.GetValue(@"HKEY_CLASSES_ROOT\happ\shell\open\command","","") as string;
-                if(!String.IsNullOrEmpty(cmd))
-                {
-                    int i=cmd.IndexOf("Happ.exe",Ignore);
-                    if(i>=0) found=GoodPath(cmd.Substring(0,i+8).TrimStart(' ','"'));
-                }
+                found=RegisteredHapp(cmd);
             } catch {}
             if(found!=null) return found;
+            foreach(var hive in new[]{Registry.CurrentUser,Registry.LocalMachine})
+            {
+                try
+                {
+                    using(var key=hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Happ.exe"))
+                    {
+                        if(key!=null) found=RegisteredHapp(key.GetValue("") as string);
+                        if(found!=null) return found;
+                    }
+                }
+                catch(System.Security.SecurityException) {}
+                catch(UnauthorizedAccessException) {}
+                catch(IOException) {}
+            }
             foreach(var hive in new[]{Registry.CurrentUser,Registry.LocalMachine})
             foreach(var path in new[]{@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
                                        @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"})
@@ -156,7 +185,7 @@ namespace VoxBridge
                         if(key==null || !Convert.ToString(key.GetValue("DisplayName","")).StartsWith("Happ",Ignore)) continue;
                         string loc=Convert.ToString(key.GetValue("InstallLocation","")).Trim('"');
                         if(!String.IsNullOrEmpty(loc)) found=GoodPath(Path.Combine(loc,"Happ.exe"));
-                        if(found==null) found=GoodPath(Convert.ToString(key.GetValue("DisplayIcon","")).Split(',')[0].Trim('"'));
+                        if(found==null) found=RegisteredHapp(Convert.ToString(key.GetValue("DisplayIcon","")));
                         if(found!=null) return found;
                     }
                 }
@@ -181,8 +210,15 @@ namespace VoxBridge
                 {
                     foreach(var line in File.ReadAllLines(file))
                     {
-                        var kv=line.Split('=');
-                        if(kv.Length==2 && kv[0].Trim()=="next") Version.TryParse(kv[1].Trim().Trim('"'),out selected);
+                        // A numeric slot may be quoted with either TOML quote style.
+                        // A comment cannot be part of a version number.
+                        string setting=line.Split('#')[0];
+                        int eq=setting.IndexOf('=');
+                        if(eq<1 || setting.Substring(0,eq).Trim()!="next") continue;
+                        string value=setting.Substring(eq+1).Trim();
+                        if(value.Length>=2 && (value[0]=='"' || value[0]=='\'') && value[0]==value[value.Length-1])
+                            value=value.Substring(1,value.Length-2);
+                        Version.TryParse(value,out selected);
                     }
                 }
             }

@@ -91,7 +91,7 @@ namespace VoxBridge
 
         internal static bool MayRetry(Snapshot s,Health state,int retries,bool enabled)
         {
-            if(!enabled || retries>=2 || s.UnknownProcess || s.UdpSockets!=0 ||
+            if(!enabled || retries>=2 || s.UnknownProcess || s.OtherVersion || s.UdpSockets!=0 ||
                 s.Discord==null || s.Files==null || !s.Files.Known) return false;
             return state==Health.Exited || state==Health.CheckUpdates || state==Health.Slow || state==Health.NotResponding;
         }

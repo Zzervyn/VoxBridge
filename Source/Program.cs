@@ -122,9 +122,9 @@ namespace VoxBridge
             Hook("MaxBtn",()=>Window.WindowState=Window.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized);
             Hook("CloseBtn",Window.Close);
             Hook("MainAction",delegate {if(exitIn>0){CancelExit();return;} if(launching){cancelWatch=true;return;} if(countdown) {postponed=true;return;} Primary();});
-            Hook("HappBtn",()=>Run(OfferServer?(resumePair?Job.Start:Job.Test):Job.OpenHapp));
+            Hook("HappBtn",()=>Run(OfferServer && !RestartPending?(resumePair?Job.Start:Job.Test):Job.OpenHapp));
             Hook("ServerBtn",()=>Run(Job.OpenHapp));
-            Hook("TestBtn",()=>Run(Job.Test));
+            Hook("TestBtn",()=>Run(RestartPending?Job.Start:Job.Test));
             Hook("CopyBtn",CopyReport);
             Hook("UndoBtn",()=>Change(true));
             Hook("RemoveBtn",()=>Change(false));
@@ -163,7 +163,7 @@ namespace VoxBridge
                     if(--exitIn<=0){Window.Close();return;}
                     Paint();return;
                 }
-                if(!busy && !monitoring && (DateTime.UtcNow-lastSample).TotalSeconds>=(waiting || Blocked || candidateRoute.Length>0?3:5))
+                if(!busy && !monitoring && (DateTime.UtcNow-lastSample).TotalSeconds>=(waiting || RestartPending || Blocked || candidateRoute.Length>0?3:5))
                     Run(Job.Refresh);
             };
             notice.Interval=TimeSpan.FromSeconds(5);
@@ -233,7 +233,11 @@ namespace VoxBridge
                 prefs.Repair=Get<CheckBox>("RepairSwitch").IsChecked==true;
                 prefs.ExitAfterStart=Get<CheckBox>("ExitSwitch").IsChecked==true;
                 prefs.Save();
-                if(!prefs.Auto) {waiting=false;resumePair=false;}
+                if(!prefs.Auto)
+                {
+                    if(RestartPending) CancelRestart(L.Key("ResumeCancelled"));
+                    waiting=false;resumePair=false;
+                }
                 Toast(L.Key("Saved"));
             }
             catch {prefs.Auto=oldAuto;prefs.Repair=oldRepair;prefs.ExitAfterStart=oldExit; BindSwitches(); Toast(L.Key("SaveFailed"));}

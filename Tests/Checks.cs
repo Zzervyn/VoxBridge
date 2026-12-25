@@ -53,7 +53,7 @@ namespace VoxBridge
                     RunCases();
 #if WITH_UI
                     if(args.Contains("--package")) VerifyPackage();
-                    if(args.Contains("--flows")) Interface.RunFlows();
+                    if(args.Contains("--flows") || args.Contains("--interruptions")) Interface.RunFlows(args.Contains("--interruptions"));
                     if(args.Contains("--render")) Render(args);
 #endif
                     Console.WriteLine("Passed "+count+" tests.");

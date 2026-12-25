@@ -45,11 +45,10 @@ namespace VoxBridge
         }
 
         // A watch exists only for this user-initiated run. No tasks survive process exit.
-        async Task<Snapshot> Watch(Snapshot state,bool shouldLaunch,bool withProxy)
+        async Task<Snapshot> Watch(Snapshot state,bool shouldLaunch,bool withProxy,int retries=0)
         {
-            int retries=0;
             cancelWatch=false;
-            bool cleared=false;
+            bool cleared=retries>0;
             while(!closing && !cancelWatch)
             {
                 bool wasOpen=state.Running;
@@ -72,6 +71,7 @@ namespace VoxBridge
                         Log(L.Key("OpenFailed"));
                     }
                 }
+                stopped=null;
                 writing=false;launching=true;view=state;
                 if(health!=Health.Exited) health=await WaitForDiscord(state,wasOpen,retries);
                 state=view;
@@ -147,10 +147,11 @@ namespace VoxBridge
                 Progress(L.Key("Recovering"));
                 if(state.Running)
                 {
-                    await Task.Run(()=>Clients.StopForRestart(state.ProcessSet));
+                    await CloseForChange(state,retries+1);
                     state=await Read();
                     if(state.Running || state.UnknownProcess) {startupProblem=L.Key("DiscordBusy");break;}
                 }
+                if(withProxy && !ValidRoute(state)) return DeferRestart(state,retries+1,!cleared);
                 bool filesChanged=false;
                 if(withProxy && ValidRoute(state) && Status(state)==Stage.NeedSetup)
                 {
@@ -162,7 +163,8 @@ namespace VoxBridge
                     await CleanCache();cleared=true;
                 }
                 state=await Read();
-                if(withProxy && (Status(state)!=Stage.Start || !ValidRoute(state)))
+                if(withProxy && !ValidRoute(state)) return DeferRestart(state,retries+1);
+                if(withProxy && Status(state)!=Stage.Start)
                 {
                     startupProblem=L.Key("CheckBefore");
                     break;

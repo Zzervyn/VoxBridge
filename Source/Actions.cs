@@ -17,6 +17,7 @@ namespace VoxBridge
 
         void Primary()
         {
+            if(RestartPending){CancelRestart(L.Key("ResumeCancelled"));Paint();return;}
             if(Blocked)
             {
                 if(OfferServer) Run(Job.OpenHapp);
@@ -143,6 +144,22 @@ namespace VoxBridge
             waiting=false;
             state=await TestProfile(state,true);
             if(closing || !ValidRoute(state)) return state;
+            int attempt=0;
+            bool cleanup=false;
+            if(RestartPending)
+            {
+                if(!CanContinueRestart(state) || (deferred.KeepFiles && !state.Matches) ||
+                    await Task.Run(()=>LaunchHealth.IsUpdating()))
+                {
+                    CancelRestart(L.Key("ResumeCancelled"));
+                    return state;
+                }
+                stopped=deferred.Previous;
+                attempt=stoppedAttempt=deferred.Attempt;
+                cleanup=deferred.Cleanup;
+                deferred=null;
+                Log(L.Key("ResumeVerified"));
+            }
             Stage stage=Status(state);
             if(stage==Stage.Restart && !restart && Plan.CanScheduleRestart(state) &&
                 Window.IsVisible && Window.WindowState!=WindowState.Minimized)
@@ -162,10 +179,12 @@ namespace VoxBridge
                 writing=true;
                 Progress(L.Key("Restarting"));
                 await Task.Run(()=>Trusted.Require(state.Happ,true));
-                await Task.Run(()=>Clients.StopForRestart(state.ProcessSet));
+                await CloseForChange(state);
                 state=await Read();
                 stage=Status(state);
-                if(!ValidRoute(state)) return state;
+                if(stopped.Discord!=state.Discord || !Layout.SameFiles(stopped.Files,state.Files))
+                    throw new UserError(L.Key("DiscordChanged"));
+                if(!ValidRoute(state)) return DeferRestart(state,0,true);
                 if(state.Running || state.UnknownProcess) throw new UserError(L.Key("CloseTray"));
             }
             if(stage==Stage.NeedSetup)
@@ -180,9 +199,17 @@ namespace VoxBridge
                 state=await Read();
                 stage=Status(state);
             }
-            else if(stage==Stage.Start && restart && writing) await CleanCache();
-            if(closing || !ValidRoute(state) || (stage!=Stage.Start && stage!=Stage.Ready)) return state;
-            return await Watch(state,stage==Stage.Start,true);
+            else if(stage==Stage.Start && (cleanup || (restart && writing)))
+            {
+                writing=true;
+                await CleanCache();
+                state=await Read();
+                stage=Status(state);
+            }
+            if(closing) return state;
+            if(!ValidRoute(state)) return DeferRestart(state,attempt);
+            if(stage!=Stage.Start && stage!=Stage.Ready) return state;
+            return await Watch(state,stage==Stage.Start,true,attempt);
         }
 
         async Task CleanCache()
@@ -199,33 +226,57 @@ namespace VoxBridge
 
         async Task<Snapshot> Modify(Snapshot state,Job job)
         {
-            if(view==null || view.Discord!=state.Discord || state.UnknownProcess || (!view.Running && state.Running))
+            if(view==null || view.Discord!=state.Discord || state.UnknownProcess ||
+                (state.Running && (!view.Running || view.ProcessSet!=state.ProcessSet)))
                 throw new UserError(L.Key("DiscordChanged"));
+            if(!Layout.SameFiles(view.Files,state.Files) && !(job==Job.Undo && Backup.Pending(state.Discord)))
+                throw new UserError(L.Key("FilesChanged"));
             bool undo=job==Job.Undo;
             ClearFollow();
             report=null;
             waiting=false;
             if(await Task.Run(()=>LaunchHealth.IsUpdating()))
                 throw new UserError(L.Key("UpdateRetry"));
-            if(job!=Job.Clean)
-            {
-                prefs.Auto=false; BindSwitches(); prefs.Save();
-            }
             writing=true;
             await Task.Run(()=>Trusted.Require(state.Discord,false));
-            if(state.Running)
+            // Do not stop a client if its startup preference cannot be saved.
+            bool disable=job!=Job.Clean && prefs.Auto;
+            if(disable) SetAutomatic(false);
+            try
             {
-                Progress(L.Key("Closing"));
-                await Task.Run(()=>Clients.StopForRestart(state.ProcessSet));
+                if(state.Running)
+                {
+                    Progress(L.Key("Closing"));
+                    await CloseForChange(state);
+                }
+                if(job!=Job.Clean)
+                {
+                    Progress(undo?L.Key("Restoring"):L.Key("Removing"));
+                    await Task.Run(()=>Backup.Change(state,0,undo));
+                    Log(undo?L.Key("Restored"):L.Key("Removed"));
+                }
             }
-            if(job!=Job.Clean)
+            catch
             {
-                Progress(undo?L.Key("Restoring"):L.Key("Removing"));
-                await Task.Run(()=>Backup.Change(state,0,undo));
-                Log(undo?L.Key("Restored"):L.Key("Removed"));
+                if(disable)
+                {
+                    try {SetAutomatic(true);}
+                    catch {Log(L.Key("AutoRestoreFailed"));}
+                }
+                throw;
             }
             await CleanCache();
             state=await Read();
+            if(job!=Job.Remove && state.Files!=null && state.Files.Full && !state.Matches)
+            {
+                if(stopped!=null && !state.Test.Ready) return DeferRestart(state,0,false,true);
+                Log(L.Key("ReopenSkipped"));
+                Toast(L.Key("ReopenSkipped"));
+                return state;
+            }
+            if(state.Discord==null || state.UnknownProcess || state.OtherVersion || state.Files==null ||
+                !state.Files.Known || Backup.Pending(state.Discord))
+                throw new UserError(L.Key("DiscordChanged"));
             state=await Watch(state,true,job!=Job.Remove && state.Matches);
             Toast(verifiedThisRun?L.Key("StartedDetails"):L.Key("SeeLog"));
             return state;
@@ -243,6 +294,8 @@ namespace VoxBridge
             bool passive=action==Job.Refresh;
             if(!passive) CancelExit();
             if(waiting && DateTime.UtcNow>waitUntil) waiting=false;
+            if(RestartPending && (action==Job.Clean || action==Job.Remove || action==Job.Undo))
+                CancelRestart(L.Key("ResumeCancelled"));
             if(!passive || waiting){startedDiscord=false; verifiedThisRun=false; cancelWatch=false; startupProblem="";}
             monitoring=passive;busy=!passive;
             checking=action==Job.Test;
@@ -252,65 +305,98 @@ namespace VoxBridge
                 Get<RadioButton>("TestsTab").IsChecked=true;
                 report=null;
             }
-            if(!passive || view==null) Progress(L.Key("CheckingApps"));
             try
             {
-                var state=await Read();
-                if(closing) return;
-                if(passive && waiting && state.Test.Ready)
+                Exception failure;
+                try
                 {
-                    busy=true;monitoring=false;
-                    action=Job.Start;
-                    Log(L.Key("HappBack"));
+                    if(!passive || view==null) Progress(L.Key("CheckingApps"));
+                    var state=await Read();
+                    if(closing) return;
+                    if(RestartPending && !CanContinueRestart(state))
+                    {
+                        CancelRestart(L.Key("ResumeCancelled"));
+                        Accept(state);
+                        return;
+                    }
+                    if(passive && waiting && state.Test.Ready)
+                    {
+                        busy=true;monitoring=false;
+                        action=Job.Start;
+                        Log(L.Key("HappBack"));
+                    }
+                    else if(passive && ProfileChanged(state) && !onboarding)
+                    {
+                        busy=true;monitoring=false;
+                        startedDiscord=verifiedThisRun=cancelWatch=false;startupProblem="";error="";
+                        action=resumePair || RestartPending?Job.Start:Job.Recheck;
+                        Log(L.Key("HappChanged"));
+                    }
+                    switch(action)
+                    {
+                        case Job.Start:
+                        case Job.Restart:
+                            state=await StartPair(state,action==Job.Restart);
+                            CompleteSetup(state);
+                            break;
+                        case Job.Test:
+                        case Job.Recheck:
+                            state=await TestProfile(state,resumePair);
+                            break;
+                        case Job.OpenHapp:
+                            if(state.Happ!=null) await Task.Run(()=>Clients.OpenHapp(state.Happ,false));
+                            break;
+                        case Job.Undo:
+                        case Job.Remove:
+                        case Job.Clean:
+                            state=await Modify(state,action);
+                            break;
+                    }
+                    if(!closing) Accept(state);
+                    return;
                 }
-                else if(passive && ProfileChanged(state) && !onboarding)
-                {
-                    busy=true;monitoring=false;
-                    startedDiscord=verifiedThisRun=cancelWatch=false;startupProblem="";error="";
-                    action=resumePair?Job.Start:Job.Recheck;
-                    Log(L.Key("HappChanged"));
-                }
-                switch(action)
-                {
-                    case Job.Start:
-                    case Job.Restart:
-                        state=await StartPair(state,action==Job.Restart);
-                        CompleteSetup(state);
-                        break;
-                    case Job.Test:
-                    case Job.Recheck:
-                        state=await TestProfile(state,resumePair);
-                        break;
-                    case Job.OpenHapp:
-                        if(state.Happ!=null) await Task.Run(()=>Clients.OpenHapp(state.Happ,false));
-                        break;
-                    case Job.Undo:
-                    case Job.Remove:
-                    case Job.Clean:
-                        state=await Modify(state,action);
-                        break;
-                }
-                if(!closing) Accept(state);
-            }
-            catch(Exception e)
-            {
-                string message=e is UserError?e.Message:
-                    e is IOException?L.Key("FileError"):
-                    e is UnauthorizedAccessException?L.Key("AccessDenied"):
-                    e is System.Security.Cryptography.CryptographicException?L.Key("WrongUser"):
-                    L.Key("OperationFailed");
-                if(error!=message) Log(message);
-                error=message;
-                if(!passive) Toast(message);
-                if(!passive) waiting=false;
-                if(passive) view=null;
+                catch(Exception e) {failure=e;}
+                await HandleFailure(action,failure);
             }
             finally
             {
+                stopped=null;
                 busy=checking=monitoring=writing=launching=false;
                 lastSample=DateTime.UtcNow;
                 if(!closing) Paint();
             }
+        }
+
+        async Task HandleFailure(Job action,Exception e)
+        {
+            if(e is PortChangedException && stopped!=null)
+            {
+                Snapshot current=null;
+                try {current=await Read();}
+                catch(Exception) { /* Fall back to the ordinary failure path. */ }
+                if(current!=null && Layout.SameFiles(stopped.Files,current.Files))
+                {
+                    Accept(DeferRestart(current,stoppedAttempt,true));
+                    return;
+                }
+            }
+            string message=e is UserError || e is PortChangedException?e.Message:
+                e is IOException?L.Key("FileError"):
+                e is UnauthorizedAccessException?L.Key("AccessDenied"):
+                e is System.Security.Cryptography.CryptographicException?L.Key("WrongUser"):
+                L.Key("OperationFailed");
+            if(RestartPending && action!=Job.Refresh) CancelRestart(L.Key("ResumeCancelled"));
+            if(stopped!=null)
+            {
+                var previous=stopped;
+                stopped=null;
+                await RestoreSession(previous);
+            }
+            if(error!=message) Log(message);
+            error=message;
+            if(action!=Job.Refresh) Toast(message);
+            if(action!=Job.Refresh) waiting=false;
+            if(action==Job.Refresh) view=null;
         }
 
         internal void Accept(Snapshot s)

@@ -29,6 +29,7 @@ try {
     Invoke-VoxChecks -Arguments @('--package')
     foreach($code in 'ru','uk','en') {
         Invoke-VoxChecks -Arguments @('--flows',"--lang=$code")
+        Invoke-VoxChecks -Arguments @('--interruptions',"--lang=$code")
         foreach($theme in '--dark','--light') {
             foreach($size in '--normal','--small') {
                 Invoke-VoxChecks -Arguments @('--render',"--lang=$code",$theme,$size)
